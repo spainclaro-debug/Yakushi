@@ -61,12 +61,11 @@ same server binary alongside the **Yashi** client (separate `android/yashi/`
 module, pure Kotlin/Compose with no app-specific native code). 0.16.3–0.16.7
 briefly rebuilt the web UI with a paged-reader rewrite, but **0.16.8 reverted
 that** to the known-good 0.15.1 implementation (patch 0016 deleted; restored
-web dist/binary). 0.16.9 rebuilds the web UI with patch **0017** (manga-page
-topbar title removed) while Yashi is re-released as **0.2.1-alpha** (paged-only
-reader injection so continuous/webtoon scrolls). The later 0.16.9 addendum
-(server app Open in app → Yashi deep link/install flow, Yashi double-page
-and modal fixes) is **app-side Kotlin only** and needs no native rebuild — the
-web dist/`libtanoshi.so` are unchanged. Offline chapters are extracted as page images into public
+web dist/binary). **0.16.9** rebuilt the web UI with patch **0017** (manga-page
+topbar title removed). **0.16.10** re-tags the addendum (server app Open in app
+→ Yashi deep-link/install flow, Yashi **0.2.2-alpha** double-page/modal
+fixes) and uses the **same 0.16.9 native build** — the addendum is app-side
+Kotlin only; the web dist/`libtanoshi.so` are unchanged. Offline chapters are extracted as page images into public
 `<external storage>/yakushi/.downloaded/<manga>/<chapter>/` by the server
 worker (patch 0005 + app public `download_path`; see step 1).
 
@@ -136,14 +135,14 @@ The scripts to run are:
 | `native/build_extension.sh` | Build one or all exported extension crates (`android/extensions/sources/`) for `aarch64-linux-android` inside the upstream extension workspace, strip them into `android/extensions/plugins/`, and print SHA-256/size + a catalog entry. |
 | `native/sync_prebuilt.sh` | Copy the built `tanoshi`, `libarchive.so` and the nine plugins into `android/app/src/main/jniLibs/arm64-v8a/` with the `lib` prefix and validate the ELF files. |
 
-The 0.16.9 addendum does not touch the native pipeline: `YashiClientManager`
+The 0.16.10 addendum does not touch the native pipeline: `YashiClientManager`
 (server app) and the Yashi client's WebView injection are Kotlin/JS only; the
-embedded web dist and `libtanoshi.so` remain the 0.16.9 build (patch 0017).
+embedded web dist and `libtanoshi.so` remain the **0.16.9 build (patch 0017)**, unchanged in 0.16.10.
 
 The GitHub Actions release workflow builds **both apps** in 0.16.x:
 `:app:assembleDebug` (server, `yakushi-server-release-*.apk`) and
 `:yashi:assembleDebug` (Yashi alpha client, `yashi-client-alpha-*.apk`) and
-publishes both assets (Yashi labelled 0.2.1-alpha in 0.16.9). Yashi is a pure Kotlin/Compose module under
+publishes both assets (Yashi labelled 0.2.2-alpha in 0.16.10). Yashi is a pure Kotlin/Compose module under
 `android/yashi/` and does not use this native pipeline.
 
 The scripts are self-checking. Typical order: run `native/build_libarchive.sh`
@@ -406,7 +405,7 @@ The server binary embeds the Tanoshi web UI (`crates/tanoshi-web/dist`) with
 `rust-embed`, so a web UI dist must exist before the server is compiled. The
 default source is the **vendored dist** in this directory:
 
-- `android/native/web-dist/` is the **rebuilt web UI** used by app 0.16.9+:
+- `android/native/web-dist/` is the **rebuilt web UI** used by app 0.16.9/0.16.10+:
   upstream Tanoshi 0.40.0's wasm UI built with
   `patches/tanoshi-infinite-scroll.patch` (auto-loading catalogue),
   `patches/tanoshi-web-ui.patch` + `patches/tanoshi-web-ui-settings.patch`
@@ -442,7 +441,7 @@ default source is the **vendored dist** in this directory:
   `catalogue-scroll-sentinel`,
   which auto-loads the next catalogue page about 600 px before the viewport and
   turns the **Load More** button into *No more results* at the end.
-  Current dist asset names (0.16.9, 0.15.1 reader + manga topbar fix):
+  Current dist asset names (0.16.9 build, unchanged in 0.16.10; 0.15.1 reader + manga topbar fix):
   `tanoshi-web-4afd7dde3a71c66c.js`, `tanoshi-web-4bc029c3ccd5bf81_bg.wasm`,
   `styles-b8b644c443a79429.css` (CSS unchanged).
 - `build_tanoshi.sh` picks the web UI in this order: an existing
@@ -450,7 +449,7 @@ default source is the **vendored dist** in this directory:
   (copied into place), then `trunk build --release`. A plain
   `./build_tanoshi.sh` therefore uses the vendored rebuilt UI with no web
   toolchain installed.
-- The checked-in `libtanoshi.so` was rebuilt this way for app **v0.16.9**
+- The checked-in `libtanoshi.so` was rebuilt this way for app **v0.16.9** (reused by v0.16.10)
   (0.16.8/0.16.3/0.16.4/0.15.x/0.14.0/0.13.x/0.7.0/0.8.0 used earlier rebuilt
   dists; 0.2.0/0.5.0/0.6.0 used older dists). The 0.16.8 rebuild restored the
   0.15.1 reader and dropped patch 0016; the 0.16.9 rebuild adds patch 0017

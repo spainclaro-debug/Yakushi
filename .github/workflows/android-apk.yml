@@ -79,9 +79,9 @@ jobs:
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
           echo "apk_date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
           # Yashi has its own version line, independent from the server tag.
-          echo "yashi_name=${YASHI_VERSION_NAME:-0.2.1-alpha}" >> "$GITHUB_OUTPUT"
-          echo "yashi_code=${YASHI_VERSION_CODE:-201}" >> "$GITHUB_OUTPUT"
-          echo "Building Yakushi '${NAME:-0.16.9 (default)}' code '${CODE:-1609 (default)}', Yashi '${YASHI_VERSION_NAME:-0.2.1-alpha}' code '${YASHI_VERSION_CODE:-201}'"
+          echo "yashi_name=${YASHI_VERSION_NAME:-0.2.2-alpha}" >> "$GITHUB_OUTPUT"
+          echo "yashi_code=${YASHI_VERSION_CODE:-202}" >> "$GITHUB_OUTPUT"
+          echo "Building Yakushi '${NAME:-0.16.10 (default)}' code '${CODE:-1610 (default)}', Yashi '${YASHI_VERSION_NAME:-0.2.2-alpha}' code '${YASHI_VERSION_CODE:-202}'"
 
       - name: Build debug APKs
         working-directory: android
@@ -93,10 +93,10 @@ jobs:
           APK_DATE: ${{ steps.version.outputs.apk_date }}
         run: |
           chmod +x ./gradlew
-          NAME="${APP_VERSION_NAME:-0.16.9}"
-          CODE="${APP_VERSION_CODE:-1609}"
-          YASHI_NAME="${YASHI_VERSION_NAME:-0.2.1-alpha}"
-          YASHI_CODE="${YASHI_VERSION_CODE:-201}"
+          NAME="${APP_VERSION_NAME:-0.16.10}"
+          CODE="${APP_VERSION_CODE:-1610}"
+          YASHI_NAME="${YASHI_VERSION_NAME:-0.2.2-alpha}"
+          YASHI_CODE="${YASHI_VERSION_CODE:-202}"
           ./gradlew :app:assembleDebug :yashi:assembleDebug --no-daemon --stacktrace \
             -PappVersionName="$NAME" -PappVersionCode="$CODE" \
             -PyashiVersionName="$YASHI_NAME" -PyashiVersionCode="$YASHI_CODE" \
@@ -112,7 +112,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      # Android releases are tagged android-v* (e.g. android-v0.16.9). The
+      # Android releases are tagged android-v* (e.g. android-v0.16.10). The
       # release is created with the preinstalled GitHub CLI so the workflow
       # needs no third-party release action.
       - name: Publish Android release
@@ -121,12 +121,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
-          NOTES="Yakushi Server 0.16.9 is the standalone arm64-v8a Android app that bundles and runs the Yakushi manga server (no Termux), re-released together with **Yashi 0.2.1-alpha** (alpha build). Yashi is the companion Android browser client: camera QR scanning, address bar + history + saved servers with edit/delete, LAN discovery, dark/light/system theme, clear data, and full-screen WebView. The server web UI reader was reverted to the known-good 0.15.1 implementation, and the redundant manga title was removed from the manga-page topbar. Yashi 0.2.1-alpha fixes continuous/webtoon scrolling in the client (the mode-aware reader fix no longer freezes the continuous page). Yashi alpha known issues: the paged reader mode is not usable (blank/partial pages, unreliable mode switching); page/next/prev controls in paged mode can fail; use Webtoon (Continous) mode only for reliable reading. Continuous/webtoon reading works. Other Yashi features (QR, saved addresses, LAN discovery, theme, clear data) are working. Install: download yakushi-server-release-<date>.apk and/or yashi-client-alpha-<version>-<date>.apk; sideload them. Existing Yakushi installs update from Settings -> Updates. See android/CHANGELOG.md and README.md for details and known issues."
+          NOTES="Yakushi Server 0.16.10 is the standalone arm64-v8a Android app that bundles and runs the Yakushi manga server (no Termux), re-released together with **Yashi 0.2.2-alpha** (alpha build). Yashi is the companion Android browser client: camera QR scanning, address bar + history + saved servers with edit/delete, LAN discovery, dark/light/system theme, clear data, and full-screen WebView. The server web UI reader was reverted to the known-good 0.15.1 implementation, and the redundant manga title was removed from the manga-page topbar. Yashi 0.2.2-alpha fixes continuous/webtoon scrolling in the client (the mode-aware reader fix no longer freezes the continuous page). Yashi alpha known issues: the paged reader mode is not usable (blank/partial pages, unreliable mode switching); page/next/prev controls in paged mode can fail; use Webtoon (Continous) mode only for reliable reading. Continuous/webtoon reading works. Other Yashi features (QR, saved addresses, LAN discovery, theme, clear data) are working. Install: download yakushi-server-release-<date>.apk and/or yashi-client-alpha-<version>-<date>.apk; sideload them. Existing Yakushi installs update from Settings -> Updates. See android/CHANGELOG.md and README.md for details and known issues."
           APK_DIR=android/app/build/outputs/apk/debug
           YASHI_DIR=android/yashi/build/outputs/apk/debug
           gh release create "$TAG" \
             "$APK_DIR"/yakushi-server-release-*.apk \
             "$YASHI_DIR"/yashi-client-alpha-*.apk \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Yakushi Server 0.16.9 + Yashi 0.2.1-alpha" \
+            --title "Yakushi Server 0.16.10 + Yashi 0.2.2-alpha" \
             --notes "$NOTES"

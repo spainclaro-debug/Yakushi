@@ -3,7 +3,7 @@
 All notable changes to the standalone Android app in `android/`. The app is
 versioned independently of the upstream Tanoshi server it bundles (currently
 Tanoshi **0.40.0**) and is released as GitHub releases tagged **`android-vX.Y.Z`**
-(for example `android-v0.16.9`). The Termux package in the repository root has
+(for example `android-v0.16.10`). The Termux package in the repository root has
 its own `PACKAGE_TAG` and `v*` release tags.
 
 Versioning: local/Gradle builds default to the version in
@@ -17,6 +17,33 @@ where the date is the UTC build date in CI (via `-PapkDate`) and the local
 date otherwise.
 
 ---
+
+## 0.16.10 — fresh-tag release of the addendum (Yakushi Server 0.16.10 + Yashi 0.2.2-alpha)
+
+The 0.16.9 tag was published before the **Open in app → Yashi** addendum, so
+this release re-tags the same code with a fresh version: **Yakushi Server
+0.16.10 / versionCode 1610** and **Yashi 0.2.2-alpha / versionCode 202**
+(asset `yashi-client-alpha-0.2.2-alpha-<date>.apk`), tag
+`android-v0.16.10`, title "Yakushi Server 0.16.10 + Yashi 0.2.2-alpha".
+Feature content is the 0.16.9 addendum (unchanged):
+
+- server web reader remains the known-good 0.15.1 implementation; the
+  redundant manga-page topbar title is removed (patch 0017, existing 0.16.9
+  web dist/binary unchanged);
+- server app **Open in app** launches Yashi (explicit component +
+  `dev.spainclaro.yashi.extra.SERVER_URL = http://127.0.0.1:<port>`,
+  package-visibility `<queries>`), and if Yashi is missing offers **Install
+  Yashi?/Download Yashi** (latest `yashi-client-alpha-*.apk` from this repo's
+  GitHub releases into the app cache via `UpdateManager.installUpdate`, with
+  the unknown-apps permission prompt);
+- Yashi 0.2.2-alpha includes save-address crash fix (namespaced keys), LAN
+  known-address/multi-subnet/`/health` discovery, normal status-bar viewport/
+  no cache, mode-aware `/chapter` injection (paged-only; continuous/webtoon
+  scrolls), paged double-page gapless 50% columns, bottom-modal/nav/z-index
+  fixes and deep-link `SERVER_URL` handling.
+- **Known issue (unchanged):** paged reader unreliable on Android WebView
+  (blank/partial pages; mode switching and page next/prev may fail) — use
+  Webtoon/Continuous only. No native binary/web-dist changes versus 0.16.9.
 
 ## 0.16.9 — Yakushi Server 0.16.9 + Yashi 0.2.1-alpha
 

@@ -18,6 +18,7 @@ terminal install.
 
 - [What Yakushi is](#what-yakushi-is)
 - [Yashi client app](#yashi-client-app)
+- [What's new in 0.16.10](#whats-new-in-01610)
 - [What's new in 0.16.9](#whats-new-in-0169)
 - [What's new in 0.16.8](#whats-new-in-0168)
 - [What's new in 0.16.4](#whats-new-in-0164)
@@ -101,11 +102,40 @@ general-purpose browser every time.
   this repository. It is signed with the same sideload key as Yakushi Server.
   Yashi is a client only: it does not bundle or run the server.
 
-Yashi **0.2.1-alpha** is released together with Yakushi Server 0.16.9. It is an **alpha**: the paged reader is unreliable on Android WebView (use Webtoon/Continuous only); other features are expected working. See the
+Yashi **0.2.2-alpha** is released together with Yakushi Server 0.16.10. It is an **alpha**: the paged reader is unreliable on Android WebView (use Webtoon/Continuous only); other features are expected working. See the
 [Yashi source module](android/yashi/) and [Android README](android/README.md)
 for build details.
 
 ---
+
+## What's new in 0.16.10
+
+This is a fresh-tag release of the 0.16.9 **addendum** (the 0.16.9 tag was
+published before it): **Yakushi Server 0.16.10 / 1610** and **Yashi
+0.2.2-alpha / 202** carry the same features.
+
+- **Server app: "Open in app" now opens Yashi.** It launches the installed
+  Yashi client on `http://127.0.0.1:<port>` (explicit component, extra
+  `dev.spainclaro.yashi.extra.SERVER_URL`, package-visibility queries for both
+  Yashi ids) and Yashi opens that server. If Yashi is missing, **Install
+  Yashi?** offers **Download Yashi**, which fetches the latest
+  `yashi-client-alpha-*.apk` from this repository's GitHub releases into the
+  app cache and starts the system installer (unknown-apps permission prompt
+  when needed).
+- **Yashi 0.2.2-alpha:** save-address crash fixed (namespaced keys), LAN
+  discovery probes known addresses first then multi-subnet with `/health`,
+  normal status-bar-padded WebView viewport with cache disabled, mode-aware
+  `/chapter` injection (paged-only CSS/tap fallback; continuous/webtoon
+  scrolls), double-page gapless 50% columns, and bottom sheets/dialogs kept
+  above the navigation bar/topbar. **Known issue:** the paged reader remains
+  unreliable on Android WebView (blank/partial pages; mode switching and
+  next/prev may fail) — use **Webtoon/Continuous** only.
+- **Release:** tag `android-v0.16.10`, title
+  "Yakushi Server 0.16.10 + Yashi 0.2.2-alpha", assets
+  `yakushi-server-release-<date>.apk` and
+  `yashi-client-alpha-0.2.2-alpha-<date>.apk`.
+
+Previous release — **0.16.9** — and its features:
 
 ## What's new in 0.16.9
 
@@ -638,10 +668,10 @@ key so updates install over each other).
 > Each release publishes **two** assets: `yakushi-server-release-<date>.apk`
 > (the Android app is called **Yakushi Server**; the web frontend/PWA keeps the
 > short name **Yakushi**) and `yashi-client-release-<date>.apk` (the companion
-> **Yashi** client). They have separate version lines (Yakushi 0.16.9,
-> Yashi 0.2.1-alpha/201) but share the same release tag `android-v0.16.9` and
+> **Yashi** client). They have separate version lines (Yakushi 0.16.10,
+> Yashi 0.2.2-alpha/202) but share the same release tag `android-v0.16.10` and
 > signing key. The Yashi asset is named
-> `yashi-client-alpha-0.2.1-alpha-<date>.apk` and is an **alpha**: paged reader
+> `yashi-client-alpha-0.2.2-alpha-<date>.apk` and is an **alpha**: paged reader
 > known issues (use Webtoon/Continuous).
 
 ---
@@ -724,7 +754,7 @@ both `lib/build.sh` (Termux) and `android/native/build_tanoshi.sh` (app).
 | Path | Contents |
 | --- | --- |
 | `android/` | The standalone Yakushi Server app (Kotlin/Compose) and its prebuilt `arm64-v8a` binaries, plus the native build pipeline. |
-| `android/yashi/` | **Yashi 0.2.1-alpha**, the companion Android client (pure Kotlin/Compose, no native code): address bar/history/saved servers, QR scanning, local-network discovery and a full-screen WebView for a Yakushi server. |
+| `android/yashi/` | **Yashi 0.2.2-alpha**, the companion Android client (pure Kotlin/Compose, no native code): address bar/history/saved servers, QR scanning, local-network discovery and a full-screen WebView for a Yakushi server. |
 | `patches/` | Fork patches applied to upstream Tanoshi and its extensions. |
 | `extensions/` | Sources of the ported extensions (Atsumaru, MadaraDex, QiScans, MangaBall, HentaiNexus). |
 | `lib/` | Termux package build scripts. |
@@ -735,20 +765,20 @@ both `lib/build.sh` (Termux) and `android/native/build_tanoshi.sh` (app).
 
 ## Releases
 
-- The current release is **0.16.9** (`android-v0.16.9`): **Yakushi Server
-  0.16.9** (`yakushi-server-release-<date>.apk`, rebuilt web UI with the manga
-  topbar title removed) and **Yashi 0.2.1-alpha**
-  (`yashi-client-alpha-0.2.1-alpha-<date>.apk`, alpha with known paged-reader
+- The current release is **0.16.10** (`android-v0.16.10`): **Yakushi Server
+  0.16.10** (`yakushi-server-release-<date>.apk`, fresh-tag release carrying
+  the Open-in-Yashi addendum) and **Yashi 0.2.2-alpha**
+  (`yashi-client-alpha-0.2.2-alpha-<date>.apk`, alpha with known paged-reader
   issues but working continuous/webtoon scrolling) are published together on
-  the same GitHub release with title "Yakushi Server 0.16.9 + Yashi
-  0.2.1-alpha".
+  the same GitHub release with title "Yakushi Server 0.16.10 + Yashi
+  0.2.2-alpha".
 - Android releases use tags **`android-vX.Y.Z`** (for example
-  `android-v0.16.9`). CI builds both apps (`:app` and `:yashi`) and publishes
+  `android-v0.16.10`). CI builds both apps (`:app` and `:yashi`) and publishes
   both APKs with combined release notes (including the Yashi alpha known
   issues).
-- Yashi has its own version line (**0.2.1-alpha / versionCode 201**); local
+- Yashi has its own version line (**0.2.2-alpha / versionCode 202**); local
   builds default to it, and CI can override it with `-PyashiVersionName` /
-  `-PyashiVersionCode`. The server app defaults to 0.16.9 / versionCode 1609.
+  `-PyashiVersionCode`. The server app defaults to 0.16.10 / versionCode 1610.
 - Termux package releases use `v*` tags (`PACKAGE_TAG`), independent of the
   app's version.
 - The in-app updater compares the numeric version of published `android-v*`

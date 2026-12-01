@@ -1,10 +1,10 @@
-# Yashi — companion Android client for Yakushi (0.2.1-alpha)
+# Yashi — companion Android client for Yakushi (0.2.2-alpha)
 
-> **ALPHA — known issue.** Yashi 0.2.1-alpha's **paged reader is unreliable on
+> **ALPHA — known issue.** Yashi 0.2.2-alpha's **paged reader is unreliable on
 > Android WebView**: pages can be blank/partial, mode switching may not change
 > the layout, and page next/prev controls may fail. **Use Webtoon/Continuous
 > mode only** for reliable reading (continuous/webtoon scrolling is fixed in
-> 0.2.1-alpha). Other features (QR scan, address/history/saved edit/delete,
+> 0.2.2-alpha). Other features (QR scan, address/history/saved edit/delete,
 > LAN discovery, theme, clear data) are expected to work.
 
 Yashi is a small Android client that connects a phone or tablet to a **Yakushi
@@ -16,14 +16,14 @@ the local network, and hosts the Yakushi web UI in a full-screen WebView.
   and makes no server-side changes.
 - **Package:** `dev.spainclaro.yashi` (debug builds use
   `dev.spainclaro.yashi.debug`), minSdk 26, target/compile SDK 35.
-- **Release asset:** **`yashi-client-alpha-0.2.1-alpha-<yyyy-MM-dd>.apk`**
-  (versionName `0.2.1-alpha`, versionCode **201**), signed with the
+- **Release asset:** **`yashi-client-alpha-0.2.2-alpha-<yyyy-MM-dd>.apk`**
+  (versionName `0.2.2-alpha`, versionCode **202**), signed with the
   repository's shared sideload key (`android/keystore/tanoshi-signing.jks`,
   alias `tanoshi`).
-- Released together with **Yakushi Server 0.16.9** on tag `android-v0.16.9`
+- Released together with **Yakushi Server 0.16.10** on tag `android-v0.16.10`
   (`yakushi-server-release-<date>.apk` +
-  `yashi-client-alpha-0.2.1-alpha-<date>.apk`) with combined title
-  "Yakushi Server 0.16.9 + Yashi 0.2.1-alpha". Yashi has its own version line
+  `yashi-client-alpha-0.2.2-alpha-<date>.apk`) with combined title
+  "Yakushi Server 0.16.10 + Yashi 0.2.2-alpha". Yashi has its own version line
   and can be overridden with `-PyashiVersionName` / `-PyashiVersionCode`.
 
 ## Features
@@ -78,7 +78,7 @@ the local network, and hosts the Yakushi web UI in a full-screen WebView.
   re-runs every 600 ms. Verified in Chromium (continuous scrolls, paged fits)
   but **not confirmed on real Android WebView** — hence the alpha warning
   above.
-- **Double-page and bottom modals (0.2.1-alpha):** in paged mode, double
+- **Double-page and bottom modals (0.2.2-alpha):** in paged mode, double
   layout (centred `#page-list`) is rendered as two adjacent 50%-width columns
   with no margins (single keeps fitted auto images); the WebView adds
   navigation-bar padding and a global injected CSS raises
@@ -93,7 +93,7 @@ the local network, and hosts the Yakushi web UI in a full-screen WebView.
 - **Paged reader unreliable:** blank/partial pages, mode switching, and page
   next/prev may fail on real Android WebView. **Use Webtoon/Continuous mode
   only** for reliable reading; continuous/webtoon scrolling itself is fixed in
-  0.2.1-alpha (the injection is paged-only).
+  0.2.2-alpha (the injection is paged-only).
 - The `/chapter` injection is a last-resort workaround and may not help on all
   WebViews; treat paged mode as unsupported in this alpha.
 - Everything else (QR scan, address/history/saved management, LAN discovery,
@@ -105,13 +105,13 @@ the local network, and hosts the Yakushi web UI in a full-screen WebView.
 cd android
 ./gradlew :yashi:assembleDebug
 # optional overrides
-./gradlew :yashi:assembleDebug -PyashiVersionName=0.2.1-alpha -PyashiVersionCode=201 \
+./gradlew :yashi:assembleDebug -PyashiVersionName=0.2.2-alpha -PyashiVersionCode=201 \
   -PapkDate=2026-12-01
 ```
 
 The debug APK is written to
-`android/yashi/build/outputs/apk/debug/yashi-client-alpha-0.2.1-alpha-<yyyy-MM-dd>.apk`
-(debug builds report `0.2.1-alpha-debug`/201). Build both apps with
+`android/yashi/build/outputs/apk/debug/yashi-client-alpha-0.2.2-alpha-<yyyy-MM-dd>.apk`
+(debug builds report `0.2.2-alpha-debug`/202). Build both apps with
 `./gradlew :app:assembleDebug :yashi:assembleDebug` (what CI does). CI builds
 both and publishes both assets with the alpha label and known issues.
 

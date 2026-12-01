@@ -226,10 +226,10 @@ Termux package tags do not trigger the workflow at all (see Q6). For a tag,
 CI derives `versionName` from `android-vX.Y.Z`, sets
 `versionCode = X * 10000 + Y * 100 + Z`, and names the APK
 `yakushi-server-release-<UTC date>.apk` via `-PapkDate`, passing all
-three to Gradle; local builds use the Gradle defaults (0.16.9 / 1609, local date).
+three to Gradle; local builds use the Gradle defaults (0.16.10 / 1610, local date).
 
 From 0.16.0 the same workflow also builds the **Yashi** client module
-(`:yashi:assembleDebug`; version defaults 0.2.1-alpha / versionCode 201, overridable
+(`:yashi:assembleDebug`; version defaults 0.2.2-alpha / versionCode 202, overridable
 with `-PyashiVersionName` / `-PyashiVersionCode`), uploads both APKs and
 publishes both assets (`yakushi-server-release-*.apk` and
 `yashi-client-release-*.apk`) on the release. `settings.gradle.kts` includes
@@ -293,11 +293,11 @@ tag), independent of the bundled Tanoshi server (0.40.0 /
 not change the bundled server; the two version lines are documented
 separately.
 
-Yashi has its own independent version line: **0.2.1-alpha / versionCode 201**, set
+Yashi has its own independent version line: **0.2.2-alpha / versionCode 202**, set
 in `android/yashi/build.gradle.kts` and overridable from CI
 (`-PyashiVersionName` / `-PyashiVersionCode`); it is not derived from the
 `android-vX.Y.Z` tag. For 0.16.0 the server app tag is `android-v0.16.0`
-(server 1609) while Yashi stays 0.2.1-alpha/201, published on the same release.
+(server 1610) while Yashi stays 0.2.2-alpha/202, published on the same release.
 
 *If wrong:* users could mistake app releases for server/extension releases;
 the docs state both versions explicitly in the Versions table and changelog.
@@ -1030,9 +1030,9 @@ and docs describe partial reads vs finishing a chapter.
 
 ### A50 — Yashi is a client-only companion app with local persistence
 
-Yashi 0.2.1-alpha is a separate Android application module (`android/yashi/`, package
-`dev.spainclaro.yashi`, APK `yashi-client-alpha-0.2.1-alpha-<yyyy-MM-dd>.apk`,
-version 0.2.1-alpha / versionCode 201, **alpha**) shipped in the same repository and signed with the
+Yashi 0.2.2-alpha is a separate Android application module (`android/yashi/`, package
+`dev.spainclaro.yashi`, APK `yashi-client-alpha-0.2.2-alpha-<yyyy-MM-dd>.apk`,
+version 0.2.2-alpha / versionCode 202, **alpha**) shipped in the same repository and signed with the
 same sideload key, but it is **client-only**: it does not bundle `libtanoshi`,
 does not start a server and makes no server-side changes. It connects to a
 Yakushi server over plain HTTP in a full-screen WebView. From 0.1.1 the
@@ -1096,7 +1096,7 @@ removed, which fixed blank chapter pages/missing reader images.
   The injection re-runs every 600 ms (was 1500 ms). Verified in Chromium
   (continuous height natural/scrolls, paged still fits; not confirmed on real
   Android WebView).
-- **Paged layout extras (0.2.1-alpha):** double mode is detected from
+- **Paged layout extras (0.2.2-alpha):** double mode is detected from
   `#page-list`'s `justify-content: center` and uses two adjacent 50%-width
   columns with `margin: 0` (single mode keeps auto/fitted images). A global
   injected stylesheet (`injectGlobalFix`) raises `.reader-settings.modal` to
@@ -1112,7 +1112,7 @@ removed, which fixed blank chapter pages/missing reader images.
 - **Known issues (alpha):** the paged reader remains unreliable on Android
   WebView (blank/partial pages, mode switching, page next/prev may fail). Use
   **Webtoon/Continuous only** for reliable reading; continuous/webtoon scrolling
-  works in 0.2.1-alpha. Other features (QR, address/history/saved edit/delete,
+  works in 0.2.2-alpha. Other features (QR, address/history/saved edit/delete,
   LAN discovery, theme, clear data) are expected working.
 - **Known issues (alpha):** the paged reader remains unreliable on Android
   WebView (blank/partial pages, mode switching, page next/prev may fail). Use
@@ -1175,14 +1175,14 @@ redundant `span` that rendered `manga.title` in the manga-page topbar
 arrow, refresh, Migrate and open-link controls; the manga title is still shown
 in the page content. New web dist
 `tanoshi-web-4afd7dde3a71c66c.js` / `tanoshi-web-4bc029c3ccd5bf81_bg.wasm`
-(CSS unchanged) and a rebuilt `libtanoshi.so`; server 0.16.9/1609. The reader
+(CSS unchanged) and a rebuilt `libtanoshi.so`; server 0.16.9/1609, re-released as 0.16.10/1610. The reader
 remains the known-good 0.15.1 implementation restored in 0.16.8.
 
 *If wrong:* the title remains visible in the manga page body and in browser
 history/tab title; no data or API changes, and reverting the patch would only
 restore the extra topbar span.
 
-### A53 — Server app opens Yashi, with download/install fallback (0.16.9 addendum)
+### A53 — Server app opens Yashi, with download/install fallback (0.16.9/0.16.10 addendum)
 
 The server app's **Open in app** action no longer opens the internal WebView;
 `TanoshiRoot.openYashiInApp` builds `http://127.0.0.1:<snapshot.port>` and
