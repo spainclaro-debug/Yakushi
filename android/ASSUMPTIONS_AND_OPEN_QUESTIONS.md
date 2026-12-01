@@ -1096,6 +1096,19 @@ removed, which fixed blank chapter pages/missing reader images.
   The injection re-runs every 600 ms (was 1500 ms). Verified in Chromium
   (continuous height natural/scrolls, paged still fits; not confirmed on real
   Android WebView).
+- **Paged layout extras (0.2.1-alpha):** double mode is detected from
+  `#page-list`'s `justify-content: center` and uses two adjacent 50%-width
+  columns with `margin: 0` (single mode keeps auto/fitted images). A global
+  injected stylesheet (`injectGlobalFix`) raises `.reader-settings.modal` to
+  z-index 300 / `max-height: 76vh` and inline `z-index: 120` dialogs (migration)
+  to 500; the WebView also gets `navigationBarsPadding()` so bottom sheets clear
+  the system navigation bar. These are applied on `onPageFinished`/
+  `doUpdateVisitedHistory`.
+- **Deep link from the server app:** the server app's Open in app launches
+  Yashi via explicit component with extra
+  `dev.spainclaro.yashi.extra.SERVER_URL = http://127.0.0.1:<port>`; Yashi's
+  MainActivity reads it on create/new intent, parses it, adds it to history and
+  opens the server (see A53).
 - **Known issues (alpha):** the paged reader remains unreliable on Android
   WebView (blank/partial pages, mode switching, page next/prev may fail). Use
   **Webtoon/Continuous only** for reliable reading; continuous/webtoon scrolling
@@ -1168,6 +1181,41 @@ remains the known-good 0.15.1 implementation restored in 0.16.8.
 *If wrong:* the title remains visible in the manga page body and in browser
 history/tab title; no data or API changes, and reverting the patch would only
 restore the extra topbar span.
+
+### A53 — Server app opens Yashi, with download/install fallback (0.16.9 addendum)
+
+The server app's **Open in app** action no longer opens the internal WebView;
+`TanoshiRoot.openYashiInApp` builds `http://127.0.0.1:<snapshot.port>` and
+`YashiClientManager.open` starts Yashi through an explicit `ComponentName`
+(`dev.spainclaro.yashi.debug` preferred, else `dev.spainclaro.yashi`, activity
+`dev.spainclaro.yashi.MainActivity`) with
+`FLAG_ACTIVITY_NEW_TASK|CLEAR_TOP|SINGLE_TOP` and the
+`dev.spainclaro.yashi.extra.SERVER_URL` extra. The server manifest declares
+`<queries>` for both Yashi package ids (Android 11 package visibility).
+Yashi's `MainActivity` reads the extra in `onCreate`/`onNewIntent`, parses it
+with `AddressParser`, adds the address to history and opens the browser; it
+clears the pending URL after consumption.
+
+If Yashi is not installed or `startActivity` throws, the app shows **Install
+Yashi?**. **Download Yashi** uses `YashiClientManager.downloadLatest()`:
+it queries `https://api.github.com/repos/spainclaro-debug/Yakushi/releases?per_page=10`
+(Accept GitHub JSON, UA `Yakushi-Server-Android`), skips drafts, finds the first
+asset whose name starts with `yashi-client-alpha-` and ends `.apk`, downloads
+it (20 s timeouts, redirects, `useCaches=false`, minimum 1 MB) into
+`cacheDir/yashi-client/`, then `UpdateManager.installUpdate` starts the system
+installer; if the app cannot install packages,
+`UpdateManager.openUnknownSourcesSettings()` is invoked and a snackbar asks the
+user to allow unknown apps and retry. New strings: `server_yashi_missing_title`,
+`server_yashi_missing_body`, `server_yashi_download`,
+`server_yashi_downloading`, `server_yashi_download_failed`,
+`server_yashi_install_permission`, `server_yashi_install_started`,
+`server_yashi_install_failed`. No APK is bundled with the server app; the
+fallback depends on network access to GitHub and the system installer.
+
+*If wrong:* without network access the download shows a failure snackbar and
+the user can sideload the Yashi APK manually; the deep link only works when
+Yashi is installed on the same device (loopback URL), and the explicit
+component falls back to the release package id after the debug id.
 
 ## Open questions for the repository owner
 

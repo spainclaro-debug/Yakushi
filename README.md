@@ -88,6 +88,10 @@ general-purpose browser every time.
   (`/catalogue`), manga (`/manga`) and reader (`/chapter`) pages, so it never
   covers those screens. The system back button first walks the WebView history,
   then returns to the start screen.
+- **Open in app:** Yakushi Server's **Open in app** button launches Yashi on
+  the running server (deep link `dev.spainclaro.yashi.extra.SERVER_URL` with
+  `http://127.0.0.1:<port>`); if Yashi is not installed, Yakushi offers to
+  download the latest alpha APK from GitHub and install it.
 - **Known issue (alpha):** the **paged reader** can show blank/partial pages and
   mode switching/page next-prev may fail on Android WebView. **Use
   Webtoon/Continuous mode only** for reliable reading. Yashi tries a client-side
@@ -120,6 +124,19 @@ for build details.
   workaround **only in paged mode**, clearing it in Continuous/Webtoon.
   Verified in Chromium: continuous pages keep natural height and scroll; paged
   still fits.
+- **Server app: "Open in app" now opens Yashi.** It launches the installed
+  Yashi client directly on `http://127.0.0.1:<port>` (explicit component plus
+  the `dev.spainclaro.yashi.extra.SERVER_URL` extra, with package-visibility
+  queries for both Yashi ids), and Yashi opens that server (adding it to
+  history). If Yashi is missing or the launch fails, Yakushi shows **Install
+  Yashi?**; **Download Yashi** fetches the latest `yashi-client-alpha-*.apk`
+  from this repository's GitHub releases into the app cache and starts the
+  normal system installer (asking for the unknown-apps permission when needed).
+- **Yashi: double-page gap and bottom modals fixed.** Paged double mode now
+  detects the centred double layout and uses two adjacent 50% columns with no
+  margins (single mode keeps fitted auto images); the WebView also applies
+  navigation-bar padding and a small injected CSS that keeps reader
+  settings/Change Library and migration dialogs above the bottom bar/topbar.
 - **Known issues (Yashi alpha):** the paged reader is still unreliable on
   Android WebView (blank/partial pages; mode switching and page next/prev may
   fail) — **use Webtoon/Continuous only** for reliable reading; continuous/

@@ -31,6 +31,24 @@ date otherwise.
   `tanoshi-web-4bc029c3ccd5bf81_bg.wasm` (CSS unchanged), and `libtanoshi.so`
   rebuilt. Yakushi Server **0.16.9 / versionCode 1609**.
 
+### Added (server app)
+
+- **"Open in app" now launches Yashi.** The server app builds
+  `http://127.0.0.1:<port>` and starts the installed Yashi client via an
+  explicit `ComponentName` (`dev.spainclaro.yashi.debug` or
+  `dev.spainclaro.yashi`, activity `dev.spainclaro.yashi.MainActivity`) with
+  the extra **`dev.spainclaro.yashi.extra.SERVER_URL`**. Yashi's MainActivity
+  reads the extra on create/new intent, adds the address to history and opens
+  the server. The server manifest declares `<queries>` for both Yashi package
+  ids (Android 11 package visibility).
+- **Missing-Yashi install flow.** If Yashi is not installed or cannot be
+  launched, the app shows **Install Yashi?**; **Download Yashi** downloads the
+  newest `yashi-client-alpha-*.apk` asset from this repository's GitHub
+  releases (`api.github.com/repos/spainclaro-debug/Yakushi/releases?per_page=10`)
+  into the app cache and hands it to the existing `UpdateManager.installUpdate`
+  system installer. It prompts for the unknown-apps/install permission when
+  needed (new `server_yashi_*` strings).
+
 ### Fixed (Yashi 0.2.1-alpha)
 
 - **Continuous/webtoon scrolling no longer freezes.** Yashi 0.2.0-alpha's
@@ -42,6 +60,15 @@ date otherwise.
   every 600 ms (was 1500 ms). Verified in Chromium: continuous pages keep
   natural height and scroll (`window.scrollY` changes, page-list overflow
   visible) while paged still fits the page.
+- **Double-page middle gap fixed.** The paged-only injection detects double
+  mode from `#page-list`'s `justify-content: center` and renders images as two
+  adjacent 50%-width columns with `margin: 0` (single mode keeps auto/fitted
+  images), matching the browser's gapless double spread.
+- **Bottom modals/sheets fixed.** The WebView now also applies
+  `navigationBarsPadding()`, and a global injected stylesheet raises
+  `.reader-settings.modal` (reader settings/Change Library) to z-index 300 /
+  `max-height: 76vh` and inline `z-index: 120` dialogs (e.g. migration) to 500,
+  so lists are visible/selectable above the bottom bar and topbar.
 - Yashi version **0.2.1-alpha / versionCode 201**, asset
   **`yashi-client-alpha-0.2.1-alpha-<date>.apk`**.
 

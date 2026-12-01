@@ -58,6 +58,8 @@ import dev.spainclaro.tanoshi.R
 import dev.spainclaro.tanoshi.server.RunState
 import dev.spainclaro.tanoshi.server.ServerStateRepository
 import dev.spainclaro.tanoshi.server.TanhoshiService
+import dev.spainclaro.tanoshi.updates.UpdateManager
+import dev.spainclaro.tanoshi.updates.YashiClientManager
 import dev.spainclaro.tanoshi.settings.AppSettings
 import dev.spainclaro.tanoshi.ui.screens.BrowserScreen
 import dev.spainclaro.tanoshi.ui.screens.ExtensionsScreen
@@ -98,9 +100,59 @@ fun TanoshiRoot(
     var selectedTabName by rememberSaveable { mutableStateOf(RootTab.SERVER.name) }
     val selectedTab = RootTab.entries.firstOrNull { it.name == selectedTabName } ?: RootTab.SERVER
     var browserVisible by rememberSaveable { mutableStateOf(false) }
+    val yashiManager = remember(context) { YashiClientManager(context) }
+    val updateManager = remember(context) { UpdateManager(context) }
+    var yashiPromptVisible by remember { mutableStateOf(false) }
+    var yashiDownloading by remember { mutableStateOf(false) }
 
     val showMessage: (String) -> Unit = { message ->
         scope.launch { snackbarHostState.showSnackbar(message) }
+    }
+
+    // "Open in app" now opens the Yashi client. If it is missing, offer to
+    // download the latest Yashi alpha APK from this repository and let the
+    // system installer prompt for installation.
+    val openYashiInApp: () -> Unit = {
+        val url = "http://127.0.0.1:${snapshot.port}"
+        if (!yashiManager.open(url)) {
+            yashiPromptVisible = true
+        }
+    }
+    val downloadYashi: () -> Unit = {
+        yashiPromptVisible = false
+        if (!updateManager.canInstallPackages()) {
+            updateManager.openUnknownSourcesSettings()
+            showMessage(context.getString(R.string.server_yashi_install_permission))
+        } else {
+            yashiDownloading = true
+            scope.launch {
+                val result = yashiManager.downloadLatest()
+                yashiDownloading = false
+                result.fold(
+                    onSuccess = { apk ->
+                        showMessage(context.getString(R.string.server_yashi_install_started))
+                        updateManager.installUpdate(apk) { outcome ->
+                            outcome.onFailure { error ->
+                                showMessage(
+                                    context.getString(
+                                        R.string.server_yashi_install_failed,
+                                        error.message ?: context.getString(R.string.settings_unknown_error),
+                                    ),
+                                )
+                            }
+                        }
+                    },
+                    onFailure = { error ->
+                        showMessage(
+                            context.getString(
+                                R.string.server_yashi_download_failed,
+                                error.message ?: context.getString(R.string.settings_unknown_error),
+                            ),
+                        )
+                    },
+                )
+            }
+        }
     }
 
     // One-shot POST_NOTIFICATIONS request (Android 13+). The flag is written
@@ -237,7 +289,7 @@ fun TanoshiRoot(
                         exposeOnLan = AppSettings.exposeOnLan,
                         onStart = startServer,
                         onStop = stopServer,
-                        onOpenInApp = { browserVisible = true },
+                        onOpenInApp = openYashiInApp,
                         onViewLogs = { selectedTabName = RootTab.LOGS.name },
                         onShowMessage = showMessage,
                     )
@@ -268,6 +320,42 @@ fun TanoshiRoot(
                 }
             }
         }
+    }
+
+    if (yashiPromptVisible) {
+        AlertDialog(
+            onDismissRequest = { yashiPromptVisible = false },
+            title = { Text(stringResource(R.string.server_yashi_missing_title)) },
+            text = { Text(stringResource(R.string.server_yashi_missing_body)) },
+            confirmButton = {
+                TextButton(onClick = downloadYashi) {
+                    Text(stringResource(R.string.server_yashi_download))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { yashiPromptVisible = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+        )
+    }
+
+    if (yashiDownloading) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(stringResource(R.string.server_yashi_downloading)) },
+            text = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.server_yashi_downloading))
+                }
+            },
+            confirmButton = {},
+        )
     }
 
     val dialogState = adminDialog

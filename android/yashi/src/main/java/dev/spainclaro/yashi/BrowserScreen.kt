@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -59,7 +60,7 @@ fun BrowserScreen(url: String, onExit: () -> Unit) {
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        val currentWebView = remember {
+        val currentWebView = remember(url) {
             WebView(context).apply {
                 // Keep this configuration in sync with the Yakushi Server app's
                 // embedded WebView. In particular, image pages rely on normal
@@ -96,12 +97,14 @@ fun BrowserScreen(url: String, onExit: () -> Unit) {
                         loading = false
                         showBack = !isImmersivePage(url)
                         injectReaderFix(view, url)
+                        injectGlobalFix(view)
                     }
 
                     override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
                         super.doUpdateVisitedHistory(view, url, isReload)
                         showBack = !isImmersivePage(url)
                         injectReaderFix(view, url)
+                        injectGlobalFix(view)
                     }
 
                     override fun shouldOverrideUrlLoading(
@@ -136,7 +139,8 @@ fun BrowserScreen(url: String, onExit: () -> Unit) {
         AndroidView(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding(),
+                .statusBarsPadding()
+                .navigationBarsPadding(),
             factory = { currentWebView },
             update = {},
         )
@@ -182,6 +186,29 @@ private fun injectReaderFix(view: WebView?, url: String?) {
     view.evaluateJavascript(READER_FIX_JS, null)
 }
 
+private fun injectGlobalFix(view: WebView?) {
+    view?.evaluateJavascript(GLOBAL_FIX_JS, null)
+}
+
+/**
+ * Small client-only layout fix for WebView: keep bottom sheets/modals above the
+ * system navigation bar and make the migration dialog win over the manga
+ * topbar. This never runs in a normal browser.
+ */
+private val GLOBAL_FIX_JS = """
+(function(){
+  if (window.__yashiGlobalFix) return;
+  window.__yashiGlobalFix = true;
+  var style = document.createElement('style');
+  style.id = 'yashi-global-fix';
+  style.textContent = [
+    '.reader-settings.modal { bottom: 0 !important; max-height: 76vh !important; z-index: 300 !important; }',
+    'div[style*="z-index: 120"] { z-index: 500 !important; }'
+  ].join('\n');
+  (document.head || document.documentElement).appendChild(style);
+})();
+""".trimIndent()
+
 private val READER_FIX_JS = """
 (function() {
   if (window.__yashiReaderFix) {
@@ -212,9 +239,17 @@ private val READER_FIX_JS = """
     }
     var h = window.innerHeight || document.documentElement.clientHeight || 0;
     if (!h) return;
+    var pageList = document.getElementById('page-list');
+    // The original double-page renderer centres the flex row; single-page does
+    // not. Use that to give double its two 50% columns without side/middle
+    // margins, matching the browser frontend's gapless spread.
+    var double = !!pageList && getComputedStyle(pageList).justifyContent === 'center';
+    var imageRule = double
+      ? '#page-list > img { width: 50% !important; height: ' + h + 'px !important; max-width: 50% !important; max-height: ' + h + 'px !important; object-fit: contain !important; pointer-events: none !important; margin: 0 !important; }'
+      : '#page-list > img { width: auto !important; height: auto !important; max-width: 100vw !important; max-height: ' + h + 'px !important; object-fit: contain !important; pointer-events: none !important; margin: auto !important; }';
     style.textContent = [
       '#page-list { width: 100vw !important; height: ' + h + 'px !important; overflow: hidden !important; }',
-      '#page-list > img { width: auto !important; height: auto !important; max-width: 100vw !important; max-height: ' + h + 'px !important; object-fit: contain !important; pointer-events: none !important; margin: auto !important; }',
+      imageRule,
       '#next, #prev, #hide-bar { pointer-events: auto !important; touch-action: manipulation !important; }',
       '.reader-settings.modal { z-index: 200 !important; }',
       '.topbar { z-index: 220 !important; }',

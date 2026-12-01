@@ -63,7 +63,10 @@ briefly rebuilt the web UI with a paged-reader rewrite, but **0.16.8 reverted
 that** to the known-good 0.15.1 implementation (patch 0016 deleted; restored
 web dist/binary). 0.16.9 rebuilds the web UI with patch **0017** (manga-page
 topbar title removed) while Yashi is re-released as **0.2.1-alpha** (paged-only
-reader injection so continuous/webtoon scrolls). Offline chapters are extracted as page images into public
+reader injection so continuous/webtoon scrolls). The later 0.16.9 addendum
+(server app Open in app → Yashi deep link/install flow, Yashi double-page
+and modal fixes) is **app-side Kotlin only** and needs no native rebuild — the
+web dist/`libtanoshi.so` are unchanged. Offline chapters are extracted as page images into public
 `<external storage>/yakushi/.downloaded/<manga>/<chapter>/` by the server
 worker (patch 0005 + app public `download_path`; see step 1).
 
@@ -132,6 +135,10 @@ The scripts to run are:
 | `native/build_libarchive.sh` | Cross-build the minimal `libarchive.so` (zlib only) with the NDK CMake toolchain and stage its `pkg-config` file for `compress-tools`. |
 | `native/build_extension.sh` | Build one or all exported extension crates (`android/extensions/sources/`) for `aarch64-linux-android` inside the upstream extension workspace, strip them into `android/extensions/plugins/`, and print SHA-256/size + a catalog entry. |
 | `native/sync_prebuilt.sh` | Copy the built `tanoshi`, `libarchive.so` and the nine plugins into `android/app/src/main/jniLibs/arm64-v8a/` with the `lib` prefix and validate the ELF files. |
+
+The 0.16.9 addendum does not touch the native pipeline: `YashiClientManager`
+(server app) and the Yashi client's WebView injection are Kotlin/JS only; the
+embedded web dist and `libtanoshi.so` remain the 0.16.9 build (patch 0017).
 
 The GitHub Actions release workflow builds **both apps** in 0.16.x:
 `:app:assembleDebug` (server, `yakushi-server-release-*.apk`) and

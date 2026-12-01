@@ -36,6 +36,12 @@ the local network, and hosts the Yakushi web UI in a full-screen WebView.
   longer crashes Compose (0.2.0-alpha fix). Addresses accept `host`,
   `host:port`, `http://host:port`, full URLs and the server QR contents; HTTP
   is the default scheme and 8080 the default port.
+- **Open from the server app:** Yakushi Server's **Open in app** launches Yashi
+  via an explicit component with the
+  `dev.spainclaro.yashi.extra.SERVER_URL` extra
+  (`http://127.0.0.1:<port>`); MainActivity handles it on create/new intent,
+  adds the server to history and opens it. If Yashi is missing, the server app
+  offers to download/install the latest alpha APK.
 - **QR scan:** scan the connection QR shown by Yakushi Server's **Share on
   your network** card. Camera permission is requested on first launch (and
   when tapping the QR button if not granted). QR-only scanning via
@@ -72,6 +78,12 @@ the local network, and hosts the Yakushi web UI in a full-screen WebView.
   re-runs every 600 ms. Verified in Chromium (continuous scrolls, paged fits)
   but **not confirmed on real Android WebView** — hence the alpha warning
   above.
+- **Double-page and bottom modals (0.2.1-alpha):** in paged mode, double
+  layout (centred `#page-list`) is rendered as two adjacent 50%-width columns
+  with no margins (single keeps fitted auto images); the WebView adds
+  navigation-bar padding and a global injected CSS raises
+  reader-settings/Change Library modals (z-index 300, max-height 76vh) and
+  migration dialogs above the bottom bar/topbar.
 - **Device-local persistence:** `SharedPreferences` file **`yashi`** with
   `history`/`saved` (JSON arrays), `theme` and `camera_asked`. Nothing syncs to
   the server.

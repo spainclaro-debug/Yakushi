@@ -15,9 +15,12 @@ appears in the page content); the embedded reader remains the known-good
 `yashi-client-alpha-0.2.1-alpha-<date>.apk`): its `/chapter` injection is now
 mode-aware, fixing continuous/webtoon scrolling (paged-only CSS/tap fallback);
 save-address crash still fixed, normal status-bar WebView viewport/no cache,
-stronger LAN discovery. **Known issue:** the alpha paged reader is unreliable
-on Android WebView (blank/partial pages; mode switching and next/prev may
-fail) — **use Webtoon/Continuous only**. Both assets publish on
+stronger LAN discovery. The server app's **Open in app** now launches Yashi
+directly on the running server (or offers to download/install the alpha APK
+when Yashi is missing), and Yashi fixes the paged double-page gap and bottom
+modal navigation-bar overlap. **Known issue:** the alpha paged reader is
+unreliable on Android WebView (blank/partial pages; mode switching and
+next/prev may fail) — **use Webtoon/Continuous only**. Both assets publish on
 `android-v0.16.9` with title "Yakushi Server 0.16.9 + Yashi 0.2.1-alpha". 0.16.1 fixed **Yashi 0.1.1**: the floating
 back button is raised clear of the web UI's bottom navigation bar, and the
 WebView is now a stable remembered instance with the same zoom/image settings
@@ -199,6 +202,21 @@ and the plugins. It is not split by ABI — only `arm64-v8a` is shipped.
   refresh, Migrate and open-link controls remain, and the title is still in
   the manga page content. New web dist (patch **0017**, applied after 0015) and
   rebuilt `libtanoshi.so`; Yakushi Server 0.16.9 / versionCode 1609.
+- **Server app: "Open in app" now launches Yashi.** Tapping it starts the
+  installed Yashi client on `http://127.0.0.1:<port>` via an explicit component
+  and the `dev.spainclaro.yashi.extra.SERVER_URL` extra (package-visibility
+  `<queries>` for both Yashi ids); Yashi opens that server and adds it to
+  history. If Yashi is missing or launch fails, an **Install Yashi?** dialog
+  offers **Download Yashi**, which fetches the latest
+  `yashi-client-alpha-*.apk` from this repository's GitHub releases into the
+  cache and starts the system installer (with the unknown-apps permission
+  prompt when needed).
+- **Yashi: double-page gap and bottom modals fixed.** Paged double mode now
+  detects the centred double layout and uses two adjacent 50% columns with no
+  margins (single mode keeps fitted auto images); the WebView adds
+  navigation-bar padding and a small global injected CSS raises
+  reader-settings/Change Library modals and migration dialogs above the bottom
+  bar/topbar.
 - **Yashi 0.2.1-alpha: continuous/webtoon scrolling fixed.** The 0.2.0-alpha
   `/chapter` injection applied fixed-height/overflow-hidden paged CSS in every
   mode, freezing continuous/webtoon scrolling. It now detects the rendered
@@ -861,6 +879,11 @@ What it does:
   same address can appear in both lists without crashing). Addresses accept
   `host`, `host:port`, `http://…`, full URLs and the server's QR contents; HTTP
   is the default scheme and 8080 the default port when omitted.
+- **Open from the server app:** Yakushi Server's **Open in app** launches Yashi
+  with `dev.spainclaro.yashi.extra.SERVER_URL` (`http://127.0.0.1:<port>`);
+  Yashi handles it on create/new intent, adds the address to history and opens
+  the server. If Yashi is not installed, the server app offers to download the
+  latest alpha APK from GitHub and run the system installer.
 - **Connect:** scan the Yakushi Server's LAN-sharing **QR code** (first launch
   asks for camera permission; denied → the app explains and keeps working for
   typed addresses), or run **local network** discovery: it takes the active
@@ -870,25 +893,26 @@ What it does:
   unauthenticated `/health` endpoint first (then `/` HTML), and lists found
   servers for one-tap connect. The no-results dialog shows the scanned local
   IP, ports and subnets (best-effort; custom ports via address/QR).
-- **Browse:** a full-screen WebView of the complete Yakushi web UI. The WebView
-  is a stable remembered instance configured like the Yakushi Server app
-  (images load automatically, network images allowed, zoom enabled, JavaScript/
-  DOM storage/database/cookies, `WebChromeClient`) — this fixes the blank
-  reader pages/missing chapter images seen in 0.1.0. A small floating
-  bottom-left **back** button (bottom padding **96dp** + navigation-bar
-  insets) returns to the Yashi start screen; it is hidden on `/catalogue`,
-  `/manga` and `/chapter` paths so it never covers the catalogue or reader.
-  System back walks WebView history first, then exits to the start screen.
-  Yashi draws edge-to-edge: the start screen reserves only the **status-bar**
-  top inset (so padding disappears when the phone's fullscreen/cutout setting
-  hides the status bar) and the full-screen browser hides the status bar
-  (transient swipe-to-reveal) with no extra cutout padding, so fullscreen
-  reading has no leftover top gap.
+- **Browse:** a full-screen WebView of the complete Yakushi web UI, using a
+  normal status-bar-padded viewport (status bar visible), `LOAD_NO_CACHE` and
+  `clearCache(true)`; the WebView is also padded for the navigation bar. A
+  small floating bottom-left **back** button (bottom padding **96dp**) returns
+  to the Yashi start screen; it is hidden on `/catalogue`, `/manga` and
+  `/chapter` paths. System back walks WebView history first, then exits.
+- **Paged reader extras (0.2.1-alpha):** on `/chapter` pages a client-only
+  injection (mode-aware since 0.2.1) sizes/fits only paged mode: double mode
+  detects the centred `#page-list` layout and uses two adjacent 50% columns
+  with no margins (no middle gap), while single mode keeps fitted auto images.
+  A global injected CSS keeps reader-settings/Change Library modals and
+  migration dialogs above the bottom bar/topbar. Continuous/webtoon gets no
+  paged CSS (normal scrolling). Verified in Chromium, not on real WebView.
 - **Settings (bottom sheet):** **System / Dark / Light** theme and **Clear
   data** — removes saved servers + connection history from this device; the
   theme is kept.
 - **Known issue (alpha):** paged reader unreliable (blank/partial pages, mode
-  switching/next-prev may fail) — use Webtoon/Continuous only.
+  switching/next-prev may fail) — use Webtoon/Continuous only; continuous/
+  webtoon scrolling is fixed in 0.2.1-alpha, and the double/modal fixes above
+  apply to paged mode.
 
 Build it separately with `./gradlew :yashi:assembleDebug` (APK under
 `android/yashi/build/outputs/apk/debug/`); see
@@ -1107,8 +1131,9 @@ ABI.
    You can skip the dialog and register in the web UI instead, but do that
    immediately: until an account exists, anyone who can reach the port could
    claim the first (administrator) account.
-3. **Open the web UI** — tap **Open in app** for the embedded WebView or
-   **Open in browser** to use your normal browser at
+3. **Open the web UI** — tap **Open in app** to open the UI in the Yashi
+   client (if Yashi is missing, the app offers to download/install the latest
+   alpha APK) or **Open in browser** to use your normal browser at
    `http://127.0.0.1:<port>`. Log in with the account from step 2.
    To open it on another device on the same Wi-Fi, enable **Expose on LAN** in
    Settings, restart the server, then scan the
@@ -1133,7 +1158,7 @@ The app has four screens plus an embedded browser:
 
 | Screen | What it does |
 | --- | --- |
-| **Server** | Server state (`STOPPED` / `STARTING` / `RUNNING` / `STOPPING` / `ERROR`), PID, port, bind address (`127.0.0.1` or `0.0.0.0`), uptime, Start/Stop, the local URL, **Open in browser**, **Open in app**, and (when LAN-exposed) the **Share on your network** QR card. The first-run admin dialog appears here. |
+| **Server** | Server state (`STOPPED` / `STARTING` / `RUNNING` / `STOPPING` / `ERROR`), PID, port, bind address (`127.0.0.1` or `0.0.0.0`), uptime, Start/Stop, the local URL, **Open in browser**, **Open in app** (launches Yashi; offers to download/install it if missing), and (when LAN-exposed) the **Share on your network** QR card. The first-run admin dialog appears here. |
 | **Sources** | Suwayomi-style extension manager: built-in + custom repositories, installed extensions (bundled/user/disabled), **Add extension** from merged catalogs, install/update/enable/disable/remove, with **automatic hot reload** of the running server (restart banner only if the server is stopped/reload fails). See [Extensions (Sources tab)](#extensions-sources-tab). |
 | **Logs** | Live server stdout/stderr with timestamps and stream colouring; auto-scroll toggle; copy-all and clear. `server.log` in the data directory mirrors the same output. |
 | **Settings** | Appearance (Android app themes + web-UI themes), port, "Expose on LAN", raw `config.yml` editor, notification/battery permissions, in-app updates, and the storage paths. |
@@ -1188,9 +1213,11 @@ LAN off when you don't need it — see [Security notes](#security-notes).
 
 The Tanoshi web UI (the same UI the Termux package serves) is compiled into
 the server binary: the wasm bundle is embedded into `libtanoshi.so`, which
-serves it over the loopback HTTP port. The app's **Open in app** screen is a
-`WebView` pointed at that URL, and **Open in browser** hands the URL to your
-browser. Both show exactly the same UI.
+serves it over the loopback HTTP port. **Open in app** launches the companion
+**Yashi** client on `http://127.0.0.1:<port>` through an explicit component and
+the `dev.spainclaro.yashi.extra.SERVER_URL` extra (offering to download/install
+the latest Yashi alpha APK when it is missing); **Open in browser** hands the
+URL to your browser. Both show exactly the same UI.
 
 **Extension management is app-only (0.7.0).** The embedded web UI is
 **backend-only** for extensions: Settings → Sources shows only the
@@ -2360,6 +2387,27 @@ screen now pads only the status-bar inset (so the padding disappears when the
 phone hides the status bar in fullscreen/cutout mode) and the WebView no longer
 adds display-cutout padding. The browser still hides the status bar while
 reading and restores it on exit.
+
+**Open in app says Yashi is not installed / the Install Yashi? dialog appears.**
+Yashi is a separate APK and is not bundled with the server app. Tap **Download
+Yashi** to fetch the latest `yashi-client-alpha-*.apk` from this repository's
+GitHub releases into the app cache and start the system installer; allow
+"install unknown apps" for Yakushi when prompted, then confirm the system
+dialog. If the download fails, install the Yashi APK from the release manually
+and tap Open in app again. **Open in app** opens
+`http://127.0.0.1:<port>` in Yashi, so Yashi must be on the same device as the
+server app for that loopback address.
+
+**Yashi: Change Library / migration lists are hidden behind the bottom bar.**
+Fixed in Yashi 0.2.1-alpha: the WebView applies navigation-bar padding and a
+global injected CSS raises reader-settings/Change Library modals (z-index 300,
+max-height 76vh) and migration dialogs (inline z-index 120 → 500) above the
+bottom bar/topbar. Update Yashi and reload the page; if a list is still cut
+off, rotate/reopen the page.
+
+**Yashi: paged double-page mode shows a middle gap.** Fixed in Yashi
+0.2.1-alpha: double mode detects the centred `#page-list` layout and uses two
+adjacent 50% columns with `margin: 0`; single mode keeps fitted auto images.
 
 **Yashi: continuous/webtoon reading will not scroll (fixed in 0.2.1-alpha).**
 Yashi 0.2.0-alpha applied its fixed-height paged CSS in all reader modes, which

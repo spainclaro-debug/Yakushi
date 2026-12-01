@@ -32,6 +32,14 @@
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="29" />
 
+    <!-- Android 11 package visibility: the "Open in app" button checks for the
+         companion Yashi client (debug and release application ids) before
+         launching it. -->
+    <queries>
+        <package android:name="dev.spainclaro.yashi.debug" />
+        <package android:name="dev.spainclaro.yashi" />
+    </queries>
+
     <application
         android:name=".TanoshiApp"
         android:allowBackup="false"
