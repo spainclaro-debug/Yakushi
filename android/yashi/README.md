@@ -1,10 +1,11 @@
-# Yashi — companion Android client for Yakushi (0.2.0-alpha)
+# Yashi — companion Android client for Yakushi (0.2.1-alpha)
 
-> **ALPHA — known issue.** Yashi 0.2.0-alpha's **paged reader is unreliable on
+> **ALPHA — known issue.** Yashi 0.2.1-alpha's **paged reader is unreliable on
 > Android WebView**: pages can be blank/partial, mode switching may not change
 > the layout, and page next/prev controls may fail. **Use Webtoon/Continuous
-> mode only** for reliable reading. Other features (QR scan, address/history/
-> saved edit/delete, LAN discovery, theme, clear data) are expected to work.
+> mode only** for reliable reading (continuous/webtoon scrolling is fixed in
+> 0.2.1-alpha). Other features (QR scan, address/history/saved edit/delete,
+> LAN discovery, theme, clear data) are expected to work.
 
 Yashi is a small Android client that connects a phone or tablet to a **Yakushi
 server** running on another device (or anywhere reachable by IP). It remembers
@@ -15,14 +16,14 @@ the local network, and hosts the Yakushi web UI in a full-screen WebView.
   and makes no server-side changes.
 - **Package:** `dev.spainclaro.yashi` (debug builds use
   `dev.spainclaro.yashi.debug`), minSdk 26, target/compile SDK 35.
-- **Release asset:** **`yashi-client-alpha-0.2.0-alpha-<yyyy-MM-dd>.apk`**
-  (versionName `0.2.0-alpha`, versionCode **200**), signed with the
+- **Release asset:** **`yashi-client-alpha-0.2.1-alpha-<yyyy-MM-dd>.apk`**
+  (versionName `0.2.1-alpha`, versionCode **201**), signed with the
   repository's shared sideload key (`android/keystore/tanoshi-signing.jks`,
   alias `tanoshi`).
-- Released together with **Yakushi Server 0.16.8** on tag `android-v0.16.8`
+- Released together with **Yakushi Server 0.16.9** on tag `android-v0.16.9`
   (`yakushi-server-release-<date>.apk` +
-  `yashi-client-alpha-0.2.0-alpha-<date>.apk`) with combined title
-  "Yakushi Server 0.16.8 + Yashi 0.2.0-alpha". Yashi has its own version line
+  `yashi-client-alpha-0.2.1-alpha-<date>.apk`) with combined title
+  "Yakushi Server 0.16.9 + Yashi 0.2.1-alpha". Yashi has its own version line
   and can be overridden with `-PyashiVersionName` / `-PyashiVersionCode`.
 
 ## Features
@@ -58,14 +59,19 @@ the local network, and hosts the Yakushi web UI in a full-screen WebView.
   back button (96dp above the bottom bar) returns to the start screen and is
   hidden on `/catalogue`, `/manga`, `/chapter`; system back walks WebView
   history first.
-- **Last-resort `/chapter` reader injection (alpha):** Yashi injects a
-  stylesheet that sizes `#page-list` to the real WebView height, fits paged
-  images (`max-width/height`, `object-fit: contain`, `pointer-events: none`),
-  raises `.reader-settings`/`.topbar` above the tap overlay, and installs a
+- **Last-resort `/chapter` reader injection (alpha, mode-aware since 0.2.1):**
+  Yashi injects CSS/JS on chapter pages. It first detects the rendered mode:
+  paged (fixed `#next`/`#prev`) vs continuous/webtoon
+  (`#chapter-end-sentinel`). **Paged only:** sizes `#page-list` to the real
+  WebView height, fits paged images (`max-width/height`,
+  `object-fit: contain`, `pointer-events: none`), raises
+  `.reader-settings`/`.topbar` above the tap overlay, and installs a
   capture-phase trusted-click fallback for left/right/middle screen thirds.
-  It was verified in Chromium (image visible; next/prev hash changes) but
-  **not confirmed on real Android WebView** — hence the alpha paged-reader
-  warning above.
+  **Continuous/webtoon:** all injected style and the tap fallback are cleared,
+  so page scrolling is natural (this fixes 0.2.0-alpha freezing). The injection
+  re-runs every 600 ms. Verified in Chromium (continuous scrolls, paged fits)
+  but **not confirmed on real Android WebView** — hence the alpha warning
+  above.
 - **Device-local persistence:** `SharedPreferences` file **`yashi`** with
   `history`/`saved` (JSON arrays), `theme` and `camera_asked`. Nothing syncs to
   the server.
@@ -74,11 +80,12 @@ the local network, and hosts the Yakushi web UI in a full-screen WebView.
 
 - **Paged reader unreliable:** blank/partial pages, mode switching, and page
   next/prev may fail on real Android WebView. **Use Webtoon/Continuous mode
-  only** for reliable reading.
+  only** for reliable reading; continuous/webtoon scrolling itself is fixed in
+  0.2.1-alpha (the injection is paged-only).
 - The `/chapter` injection is a last-resort workaround and may not help on all
   WebViews; treat paged mode as unsupported in this alpha.
 - Everything else (QR scan, address/history/saved management, LAN discovery,
-  theme, clear data, continuous/webtoon reading) is expected to work.
+  theme, clear data, continuous/webtoon reading/scrolling) is expected to work.
 
 ## Build
 
@@ -86,13 +93,13 @@ the local network, and hosts the Yakushi web UI in a full-screen WebView.
 cd android
 ./gradlew :yashi:assembleDebug
 # optional overrides
-./gradlew :yashi:assembleDebug -PyashiVersionName=0.2.0-alpha -PyashiVersionCode=200 \
-  -PapkDate=2026-11-27
+./gradlew :yashi:assembleDebug -PyashiVersionName=0.2.1-alpha -PyashiVersionCode=201 \
+  -PapkDate=2026-12-01
 ```
 
 The debug APK is written to
-`android/yashi/build/outputs/apk/debug/yashi-client-alpha-0.2.0-alpha-<yyyy-MM-dd>.apk`
-(debug builds report `0.2.0-alpha-debug`/200). Build both apps with
+`android/yashi/build/outputs/apk/debug/yashi-client-alpha-0.2.1-alpha-<yyyy-MM-dd>.apk`
+(debug builds report `0.2.1-alpha-debug`/201). Build both apps with
 `./gradlew :app:assembleDebug :yashi:assembleDebug` (what CI does). CI builds
 both and publishes both assets with the alpha label and known issues.
 
@@ -132,5 +139,5 @@ android/yashi/
   `libandroidx.graphics.path.so`), so it is not limited to arm64-v8a. The
   server app remains arm64-v8a.
 
-See the [Android README](../README.md) for the server app and known issues, and
+See the [Android README](../README.md) for the server app, manga-topbar change and known issues, and
 the [repository README](../../README.md) for the project overview.

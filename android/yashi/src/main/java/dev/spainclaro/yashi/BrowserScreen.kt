@@ -193,7 +193,23 @@ private val READER_FIX_JS = """
   style.id = 'yashi-reader-fix';
   (document.head || document.documentElement).appendChild(style);
 
+  function pagedActive() {
+    // The safest mode detection is the rendered reader itself: the paged
+    // reader has the fixed #next/#prev navigation, continuous has the
+    // chapter-end sentinel and no fixed navigation overlay.
+    if (location.pathname.indexOf('/chapter') !== 0) return false;
+    return !!document.getElementById('next') && !document.getElementById('chapter-end-sentinel');
+  }
+
   window.__yashiApplyReaderFix = function() {
+    var paged = pagedActive();
+    window.__yashiPaged = paged;
+    if (!paged) {
+      // Continuous/webtoon must keep normal document scrolling: never leave
+      // the paged fixed-height/overflow rules or pointer-event overrides on.
+      style.textContent = '';
+      return;
+    }
     var h = window.innerHeight || document.documentElement.clientHeight || 0;
     if (!h) return;
     style.textContent = [
@@ -209,9 +225,8 @@ private val READER_FIX_JS = """
   window.addEventListener('resize', window.__yashiApplyReaderFix);
 
   document.addEventListener('click', function(e) {
+    if (!window.__yashiPaged) return;
     if (location.pathname.indexOf('/chapter') !== 0) return;
-    // Only act on real taps; our own target.click() below is untrusted and
-    // must reach the reader's normal handler without being intercepted again.
     if (!e.isTrusted) return;
     var t = e.target;
     if (t && t.closest && t.closest('button, a, input, textarea, select, label, .reader-settings, .topbar, .bottombar')) return;
@@ -231,7 +246,7 @@ private val READER_FIX_JS = """
 
   setInterval(function() {
     if (window.__yashiApplyReaderFix) window.__yashiApplyReaderFix();
-  }, 1500);
+  }, 600);
 })();
 """.trimIndent()
 

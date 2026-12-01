@@ -1,0 +1,17 @@
+--- a/crates/tanoshi-web/src/manga.rs
++++ b/crates/tanoshi-web/src/manga.rs
+@@ -647,14 +647,6 @@
+                         }
+                     })
+                 }),
+-                html!("span", {
+-                    .style("overflow", "hidden")
+-                    .style("text-overflow", "ellipsis")
+-                    .style("white-space", "nowrap")
+-                    .style("margin-left", "0.5rem")
+-                    .style("margin-right", "0.5rem")
+-                    .text_signal(manga.title.signal_cloned().map(|x| x.unwrap_or_else(|| "".to_string())))
+-                }),
+                 html!("div", {
+                     .style("min-width", "5.5rem")
+                     .children(&mut [

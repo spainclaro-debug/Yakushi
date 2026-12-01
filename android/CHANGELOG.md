@@ -3,7 +3,7 @@
 All notable changes to the standalone Android app in `android/`. The app is
 versioned independently of the upstream Tanoshi server it bundles (currently
 Tanoshi **0.40.0**) and is released as GitHub releases tagged **`android-vX.Y.Z`**
-(for example `android-v0.16.8`). The Termux package in the repository root has
+(for example `android-v0.16.9`). The Termux package in the repository root has
 its own `PACKAGE_TAG` and `v*` release tags.
 
 Versioning: local/Gradle builds default to the version in
@@ -17,6 +17,49 @@ where the date is the UTC build date in CI (via `-PapkDate`) and the local
 date otherwise.
 
 ---
+
+## 0.16.9 — Yakushi Server 0.16.9 + Yashi 0.2.1-alpha
+
+### Changed / Removed
+
+- **Server web UI: redundant manga title removed from the manga-page topbar.**
+  `render_topbar` in `manga.rs` no longer renders the extra `span` with
+  `manga.title`; the back arrow, refresh, Migrate and open-link controls
+  remain, and the title is still displayed in the manga page content. New
+  patch **`0017-web-ui-manga-topbar-title.patch`** (applied after 0015), new
+  web dist `tanoshi-web-4afd7dde3a71c66c.js` /
+  `tanoshi-web-4bc029c3ccd5bf81_bg.wasm` (CSS unchanged), and `libtanoshi.so`
+  rebuilt. Yakushi Server **0.16.9 / versionCode 1609**.
+
+### Fixed (Yashi 0.2.1-alpha)
+
+- **Continuous/webtoon scrolling no longer freezes.** Yashi 0.2.0-alpha's
+  `/chapter` reader injection applied fixed-height/overflow-hidden paged CSS in
+  every reader mode. It now detects the rendered mode (paged has fixed
+  `#next`/`#prev`; continuous has `#chapter-end-sentinel`) and applies the
+  fixed-height/fitted-image/tap workaround **only in paged mode**, clearing all
+  injected CSS and the tap fallback in Continuous/Webtoon. The injection re-runs
+  every 600 ms (was 1500 ms). Verified in Chromium: continuous pages keep
+  natural height and scroll (`window.scrollY` changes, page-list overflow
+  visible) while paged still fits the page.
+- Yashi version **0.2.1-alpha / versionCode 201**, asset
+  **`yashi-client-alpha-0.2.1-alpha-<date>.apk`**.
+
+### Known issues (Yashi 0.2.1-alpha)
+
+- The **paged reader remains unreliable on Android WebView** (blank/partial
+  pages; mode switching and page next/prev may fail). Use **Webtoon/Continuous**
+  mode only for reliable reading; continuous/webtoon now works.
+- The `/chapter` injection remains a last-resort workaround (Chromium-verified,
+  not confirmed on real WebView); treat paged mode as unsupported in this alpha.
+
+### Release
+
+- Tag **`android-v0.16.9`**, combined title
+  "Yakushi Server 0.16.9 + Yashi 0.2.1-alpha", assets
+  `yakushi-server-release-<date>.apk` and
+  `yashi-client-alpha-0.2.1-alpha-<date>.apk` (alpha labelled with known issues
+  in the notes). CI builds both apps and publishes both APKs.
 
 ## 0.16.8 — final release (Yakushi Server + Yashi 0.2.0-alpha)
 
