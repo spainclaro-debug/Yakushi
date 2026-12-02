@@ -58,30 +58,22 @@ private fun YashiRoot(
     initialServerUrl: String?,
     onServerUrlConsumed: () -> Unit,
 ) {
-    var activeUrl by rememberSaveable { mutableStateOf<String?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(initialServerUrl) {
         val raw = initialServerUrl ?: return@LaunchedEffect
         AddressParser.parse(raw)?.let { address ->
             store.addToHistory(address)
-            activeUrl = address.url
+            BrowserLauncher.open(context, address)
         }
         onServerUrlConsumed()
     }
-    val url = activeUrl
-    if (url == null) {
-        MainScreen(
-            store = store,
-            theme = theme,
-            onThemeChange = onThemeChange,
-            onOpenServer = { address ->
-                store.addToHistory(address)
-                activeUrl = address.url
-            },
-        )
-    } else {
-        BrowserScreen(
-            url = url,
-            onExit = { activeUrl = null },
-        )
-    }
+    MainScreen(
+        store = store,
+        theme = theme,
+        onThemeChange = onThemeChange,
+        onOpenServer = { address ->
+            store.addToHistory(address)
+            BrowserLauncher.open(context, address)
+        },
+    )
 }

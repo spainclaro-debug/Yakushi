@@ -9,8 +9,8 @@ plugins {
 
 // Yashi is the companion browser/client for a Yakushi server. It has its own
 // version line; CI can override it with -PyashiVersionName/-PyashiVersionCode.
-val yashiVersionName: String = providers.gradleProperty("yashiVersionName").orElse("0.2.3-alpha").get()
-val yashiVersionCode: Int = providers.gradleProperty("yashiVersionCode").orElse("203").get().toInt()
+val yashiVersionName: String = providers.gradleProperty("yashiVersionName").orElse("0.3.0-alpha").get()
+val yashiVersionCode: Int = providers.gradleProperty("yashiVersionCode").orElse("300").get().toInt()
 
 // Sideload APK file name, e.g. yashi-client-release-2026-11-27.apk.
 val apkDate: String = providers.gradleProperty("apkDate")
@@ -107,6 +107,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.webkit:webkit:1.12.1")
+    implementation("androidx.browser:browser:1.8.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     // Camera QR scanning. ZXing embedded ships its own CaptureActivity and
     // handles camera preview/detection; we only launch its contract.

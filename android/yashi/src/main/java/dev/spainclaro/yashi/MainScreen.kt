@@ -227,7 +227,7 @@ fun MainScreen(
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                text = "Connect to your Yakushi server",
+                text = "Connect to your Yakushi server — opens in your browser",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
