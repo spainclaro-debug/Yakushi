@@ -131,6 +131,8 @@ apply_patch "$HERE/patches/0014-web-ui-source-pins-groups.patch"
 apply_patch "$HERE/patches/0015-web-ui-continuous-read-status.patch"
 # Web UI: drop the redundant manga title from the manga page topbar.
 apply_patch "$HERE/patches/0017-web-ui-manga-topbar-title.patch"
+# Web UI: gapless double pages and higher category/migrate modals.
+apply_patch "$HERE/patches/0018-web-ui-double-gap-modals.patch"
 say "applying Android app patches"
 apply_patch "$HERE/patches/0001-android-app.patch"
 # The extension loader is a new source file; `git diff` cannot carry it, so the

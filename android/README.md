@@ -5,31 +5,29 @@ manga server (the open-source core Yakushi is forked from) and the same nine
 extensions as the Termux package in the repository root — **without Termux**. The app runs the server as a foreground
 service and shows its web UI in an embedded WebView (or your normal browser).
 
-Current release: **0.16.10** — see the
+Current release: **0.16.11** — see the
 [latest release](https://github.com/spainclaro-debug/Yakushi/releases/latest)
-and [`CHANGELOG.md`](CHANGELOG.md). **Yakushi Server 0.16.10** is the
-fresh-tag release carrying the 0.16.9 addendum: the web UI removes the
-redundant manga title from the manga-page topbar (patch 0017; back/refresh/
-Migrate/open-link controls remain, title still in the page content) and the
-embedded reader remains the known-good 0.15.1 implementation. **Yashi is
-0.2.2-alpha** (versionCode 202, asset
-`yashi-client-alpha-0.2.2-alpha-<date>.apk`): mode-aware `/chapter` injection
-(continuous/webtoon scrolls), paged double-page gapless columns, bottom
-modals above the navigation bar, save-address crash fixed, normal status-bar
-viewport/no cache and stronger LAN discovery, plus deep-link support for the
-server app's **Open in app** (which offers to download/install Yashi when
-missing). **Known issue:** the alpha paged reader is unreliable on Android
-WebView (blank/partial pages; mode switching and next/prev may fail) — **use
-Webtoon/Continuous only**. Both assets publish on `android-v0.16.10` with title
-"Yakushi Server 0.16.10 + Yashi 0.2.2-alpha". 0.16.1 fixed **Yashi 0.1.1**: the floating
+and [`CHANGELOG.md`](CHANGELOG.md). **Yakushi Server 0.16.11** rebuilds the web
+UI with patch 0018: no gap between paged double-page spreads, mobile Change
+Library/category picker raised to `bottom: 10vh`/`max-height: 70vh`/z-index 400,
+migration modal at z-index 450; the embedded reader remains the known-good
+0.15.1 implementation. **Yashi is 0.2.3-alpha** (versionCode 203, asset
+`yashi-client-alpha-0.2.3-alpha-<date>.apk`): paged double mode detects the
+visible images and forces two gapless 50% columns, and its injected CSS raises
+the bottom modals/migration dialog above the navigation bar/topbar; deep
+link/Open in app, LAN, save and continuous/webtoon fixes remain. **Known
+issue:** the alpha paged reader is unreliable on Android WebView (blank/
+partial pages; mode switching and next/prev may fail) — **use
+Webtoon/Continuous only**. Both assets publish on `android-v0.16.11` with title
+"Yakushi Server 0.16.11 + Yashi 0.2.3-alpha". 0.16.1 fixed **Yashi 0.1.1**: the floating
 back button is raised clear of the web UI's bottom navigation bar, and the
 WebView is now a stable remembered instance with the same zoom/image settings
 as the Yakushi Server app, fixing blank chapter pages/missing reader images.
 **Yakushi Server 0.16.1** is a re-release with no server/native changes; both
 APKs publish on `android-v0.16.1`. 0.16.0 introduces **Yashi 0.1.0**, a new
 companion Android client in this repository (`android/yashi/`, asset
-`yashi-client-release-<date>.apk` in the 0.16.x history; the current 0.2.2-alpha
-asset is `yashi-client-alpha-0.2.2-alpha-<date>.apk`) for connecting another Android device to a
+`yashi-client-release-<date>.apk` in the 0.16.x history; the current 0.2.3-alpha
+asset is `yashi-client-alpha-0.2.3-alpha-<date>.apk`) for connecting another Android device to a
 Yakushi server (address bar/history/saved servers, QR scanning, local-network
 discovery, themes, full-screen WebView). **Yakushi Server is re-released as
 0.16.0** with no functional changes from 0.15.1, and CI now builds and
@@ -79,7 +77,7 @@ superseded by the public-folder layout), and 0.12.1 names the Android app
 **Yakushi Server** (launcher, notifications and in-app labels); the web
 frontend/PWA keeps the short name **Yakushi**. Since 0.16.0 each release
 publishes two APKs: the server app (`yakushi-server-release-<date>.apk`) and
-the optional Yashi client (`yashi-client-release-<date>.apk` historically; the current 0.2.2-alpha asset is `yashi-client-alpha-0.2.2-alpha-<date>.apk`). 0.12.0 completed
+the optional Yashi client (`yashi-client-release-<date>.apk` historically; the current 0.2.3-alpha asset is `yashi-client-alpha-0.2.3-alpha-<date>.apk`). 0.12.0 completed
 the Yakushi branding
 (tab title, favicon, PWA icons/splash, launcher icon and launch screen, Local
 source icon, frontend version = server version) and pointed the
@@ -138,6 +136,7 @@ APK only needs JDK 17 and the Android SDK — no Rust or NDK. See
 ## Contents
 
 - [What you get](#what-you-get)
+- [What's new in 0.16.11](#whats-new-in-01611)
 - [What's new in 0.16.10](#whats-new-in-01610)
 - [What's new in 0.16.9](#whats-new-in-0169)
 - [What's new in 0.16.8](#whats-new-in-0168-final)
@@ -195,6 +194,34 @@ The APK is large because it carries the ~35 MB server binary plus `libarchive`
 and the plugins. It is not split by ABI — only `arm64-v8a` is shipped.
 
 ---
+
+## What's new in 0.16.11
+
+- **Server web UI (patch 0018): gapless double spreads + raised bottom
+  dialogs.** `#page-list` gets `gap: 0`/`column-gap: 0`; the migration modal
+  gains a `.migrate-modal` class at z-index 450; on phones
+  `.reader-settings.modal` (Change Library/category picker) moves to
+  `bottom: 10vh`, `max-height: 70vh`, z-index 400. New dist: same JS
+  `tanoshi-web-4afd7dde3a71c66c`, new wasm
+  `tanoshi-web-1e08d7f7f62653b_bg.wasm`, new CSS
+  `styles-b0364bcc2eeaf0c6.css`; `libtanoshi.so` rebuilt. Server 0.16.11 /
+  versionCode 1611.
+- **Yashi 0.2.3-alpha** (203, asset
+  `yashi-client-alpha-0.2.3-alpha-<date>.apk`): paged double detection now
+  uses the actually-visible images (`>1`) as well as flex centring, forces two
+  adjacent 50% columns with `gap: 0`/zero margins, and its global CSS raises
+  `.reader-settings.modal` to `bottom: 10vh`/`max-height: 70vh`/z-index 400
+  (Change Library list visible) with the migration dialog kept above the
+  topbar; WebView stays navigation-bar padded. Deep link/Open in app, LAN and
+  save fixes remain.
+- **Known issue unchanged:** paged reader unreliable (blank/partial pages, mode
+  switching, next/prev) — use Webtoon/Continuous only; continuous/webtoon
+  works. **Release:** tag `android-v0.16.11`, title
+  "Yakushi Server 0.16.11 + Yashi 0.2.3-alpha", assets
+  `yakushi-server-release-<date>.apk` and
+  `yashi-client-alpha-0.2.3-alpha-<date>.apk`.
+
+Previous release — **0.16.10** — and its features:
 
 ## What's new in 0.16.10
 
@@ -399,7 +426,7 @@ Previous release — **0.16.0** — and its features:
   same tag `android-v0.16.0`. Embedded web UI/native binaries unchanged.
 - **Both APKs per release.** CI builds `:app` and `:yashi`, uploads
   `yakushi-server-release-<date>.apk` and
-  `yashi-client-alpha-0.2.2-alpha-<date>.apk`, and publishes both assets on the release
+  `yashi-client-alpha-0.2.3-alpha-<date>.apk`, and publishes both assets on the release
   with combined notes/title "Yakushi Server 0.16.0 + Yashi 0.1.0".
   `settings.gradle.kts` includes `:yashi`.
 
@@ -879,7 +906,7 @@ Full details: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Yashi client (companion app)
 
-> **Alpha status (0.2.2-alpha):** the paged reader is unreliable on Android
+> **Alpha status (0.2.3-alpha):** the paged reader is unreliable on Android
 > WebView — blank/partial pages, mode switching and page next/prev controls
 > may fail. **Use Webtoon/Continuous mode only** for reliable reading;
 > continuous/webtoon scrolling now works. Other Yashi features are expected to
@@ -893,7 +920,7 @@ client counterpart of Yakushi Server.
 | | |
 | --- | --- |
 | Module | `android/yashi/` (package `dev.spainclaro.yashi`; included by `settings.gradle.kts`) |
-| Asset | `yashi-client-alpha-0.2.2-alpha-<yyyy-MM-dd>.apk` (versionName 0.2.2-alpha, versionCode 202, same signing key; alpha) |
+| Asset | `yashi-client-alpha-0.2.3-alpha-<yyyy-MM-dd>.apk` (versionName 0.2.3-alpha, versionCode 203, same signing key; alpha) |
 | Permissions | internet/network state + **camera** (QR scanner; asked on first launch) |
 | Persistence | `SharedPreferences` file `yashi` — history, saved servers, theme, camera_asked (device-only) |
 
@@ -925,7 +952,7 @@ What it does:
   small floating bottom-left **back** button (bottom padding **96dp**) returns
   to the Yashi start screen; it is hidden on `/catalogue`, `/manga` and
   `/chapter` paths. System back walks WebView history first, then exits.
-- **Paged reader extras (0.2.1-alpha, in 0.2.2-alpha):** on `/chapter` pages a client-only
+- **Paged reader extras (0.2.1-alpha+, in 0.2.3-alpha):** on `/chapter` pages a client-only
   injection (mode-aware since 0.2.1) sizes/fits only paged mode: double mode
   detects the centred `#page-list` layout and uses two adjacent 50% columns
   with no margins (no middle gap), while single mode keeps fitted auto images.
@@ -986,7 +1013,7 @@ any of that for a normal APK build.
 The debug APKs are written to
 `android/app/build/outputs/apk/debug/yakushi-server-release-<yyyy-MM-dd>.apk`
 (the server app) and
-`android/yashi/build/outputs/apk/debug/yashi-client-alpha-0.2.2-alpha-<yyyy-MM-dd>.apk`
+`android/yashi/build/outputs/apk/debug/yashi-client-alpha-0.2.3-alpha-<yyyy-MM-dd>.apk`
 (the Yashi client, built as a separate module), where `<yyyy-MM-dd>` is the
 local build date (CI passes the UTC date via `-PapkDate`).
 
@@ -1009,17 +1036,17 @@ dependencies; later builds are cached. Other useful tasks:
 ./gradlew clean                  # remove build outputs
 ```
 
-Local builds use the defaults in `app/build.gradle.kts` (**0.16.10**,
-`versionCode` 1610) and `yashi/build.gradle.kts` (**0.2.2-alpha**, versionCode
-202) plus today's date in the APK filenames (the Yashi APK is named
-`yashi-client-alpha-0.2.2-alpha-<date>.apk`). CI derives the server version
-from the release tag; Yashi stays on 0.2.2-alpha/202 unless overridden. You can
+Local builds use the defaults in `app/build.gradle.kts` (**0.16.11**,
+`versionCode` 1611) and `yashi/build.gradle.kts` (**0.2.3-alpha**, versionCode
+203) plus today's date in the APK filenames (the Yashi APK is named
+`yashi-client-alpha-0.2.3-alpha-<date>.apk`). CI derives the server version
+from the release tag; Yashi stays on 0.2.3-alpha/203 unless overridden. You can
 do the same manually:
 
 ```bash
-./gradlew :app:assembleDebug -PappVersionName=0.16.10 -PappVersionCode=1610 \
+./gradlew :app:assembleDebug -PappVersionName=0.16.11 -PappVersionCode=1611 \
   -PapkDate=2026-12-02
-./gradlew :yashi:assembleDebug -PyashiVersionName=0.2.2-alpha -PyashiVersionCode=202 \
+./gradlew :yashi:assembleDebug -PyashiVersionName=0.2.3-alpha -PyashiVersionCode=203 \
   -PapkDate=2026-12-02
 ```
 
@@ -2425,15 +2452,19 @@ and tap Open in app again. **Open in app** opens
 server app for that loopback address.
 
 **Yashi: Change Library / migration lists are hidden behind the bottom bar.**
-Fixed in Yashi 0.2.1-alpha: the WebView applies navigation-bar padding and a
-global injected CSS raises reader-settings/Change Library modals (z-index 300,
-max-height 76vh) and migration dialogs (inline z-index 120 → 500) above the
-bottom bar/topbar. Update Yashi and reload the page; if a list is still cut
-off, rotate/reopen the page.
+Improved in **0.2.3-alpha** (and server web UI patch 0018): the WebView applies
+navigation-bar padding and global injected CSS raises Change Library/category
+picker modals to `bottom: 10vh`, `max-height: 70vh`, z-index 400 and keeps the
+migration dialog above the topbar; server-side mobile CSS mirrors this and
+gives the migrate modal z-index 450. Update both Yakushi and Yashi, then reload
+the page; if a list is still cut off, rotate/reopen the page.
 
 **Yashi: paged double-page mode shows a middle gap.** Fixed in Yashi
-0.2.1-alpha: double mode detects the centred `#page-list` layout and uses two
-adjacent 50% columns with `margin: 0`; single mode keeps fitted auto images.
+0.2.1-alpha and hardened in **0.2.3-alpha**: double mode now detects the
+actually-visible images (`>1`) as well as the centred `#page-list` layout and
+forces two adjacent 50% columns with `gap: 0`/`margin: 0`; server web UI patch
+0018 also sets `#page-list { gap: 0; column-gap: 0 }`. Single mode keeps fitted
+auto images.
 
 **Yashi: continuous/webtoon reading will not scroll (fixed in 0.2.1-alpha).**
 Yashi 0.2.0-alpha applied its fixed-height paged CSS in all reader modes, which
@@ -2766,7 +2797,7 @@ and `allowBackup` is off. Copy the `tanoshi/` folder out first (see
 | Tanoshi server | 0.40.0 (`VERSION`) |
 | `tanoshi-lib` (plugin ABI) | 0.38.0 (`LIB_VERSION`) |
 | libarchive | 3.8.11 (custom minimal build; `compress-tools` 0.16.1 requires ≥ 3.2.0) |
-| Embedded web UI | Rebuilt wasm dist (`native/web-dist/`), patches through `0017` (0003 web UI, themes, downloads, layout presets, continuous/webtoon reader, library tabs, migrate/Change Library, extension hot reload, catalogue pins, continuous read status, manga-topbar title removed; reader image-save `0006` deleted in 0.13.5); 0.16.8 restored the 0.15.1 reader and 0.16.9 adds patch 0017 |
+| Embedded web UI | Rebuilt wasm dist (`native/web-dist/`), patches through `0018` (0003 web UI, themes, downloads, layout presets, continuous/webtoon reader, library tabs, migrate/Change Library, extension hot reload, catalogue pins, continuous read status, manga-topbar title removed, gapless double spreads + mobile dialog CSS; reader image-save `0006` deleted in 0.13.5); 0.16.8 restored the 0.15.1 reader, 0.16.9 added 0017 and 0.16.11 adds 0018 (new wasm/CSS) |
 | Web UI themes | 12 preset palettes + custom Primary/Secondary/Accent colour builder; per-device `localStorage` (`settings:theme-palette`), from 0.9.0; full-UI palette mapping (banners/icons/badge/background/titles/panels) with contrast-adaptive text from 0.9.1; themed settings list cells with adaptive cell text from 0.9.2 |
 | QR sharing | ZXing core 3.5.3 (pure Java) |
 | Foreground service types | `specialUse` + `mediaPlayback` (silent keep-alive; from 0.4.0) |
@@ -2786,9 +2817,9 @@ and `allowBackup` is off. Copy the `tanoshi/` folder out first (see
 | Reader webtoon mode | Auto-detect when a loaded page is height ≥ 2.5×width → Continuous + Fit Width + padding off + saved, one-shot snackbar; fit-only settings panel (from 0.13.9) |
 | Extension hot reload | `POST /api/extensions/reload` → non-destructive `ExtensionManager::reload_all()` (drain sources, close queues/stop workers, `load_all`); app auto-calls after each source mutation, "Sources updated", restart banner only on failure/server stopped (from 0.14.0) |
 | Catalogue pins | Per-device localStorage `catalogue_list_pinned` (JSON array, pin order); Pinned Sources section at top; pinned rows excluded from Local/External; external iff source id >= 1,000,000 (from 0.15.0) |
-| Yashi client | Module `android/yashi/`, package `dev.spainclaro.yashi`, version **0.2.2-alpha / versionCode 202**, **alpha** (paged reader known issues; use Webtoon/Continuous; continuous/webtoon scrolling fixed in 0.2.1-alpha), pure Kotlin/Compose (no app-specific native code); client-only, same signing key |
-| App version | Yakushi Server 0.16.10 (`versionName`, `versionCode` 1610 in local builds and the `android-v0.16.10` tag) |
-| APK filenames | `yakushi-server-release-<yyyy-MM-dd>.apk` and the alpha client `yashi-client-alpha-0.2.2-alpha-<yyyy-MM-dd>.apk` (Yakushi 0.12.1+; older 0.3.0–0.12.0 used `tanoshi-mobile-server-release-<date>.apk`; 0.1.0/0.2.0 used `app-debug.apk`) |
+| Yashi client | Module `android/yashi/`, package `dev.spainclaro.yashi`, version **0.2.3-alpha / versionCode 203**, **alpha** (paged reader known issues; use Webtoon/Continuous; continuous/webtoon scrolling fixed in 0.2.1-alpha), pure Kotlin/Compose (no app-specific native code); client-only, same signing key |
+| App version | Yakushi Server 0.16.11 (`versionName`, `versionCode` 1611 in local builds and the `android-v0.16.11` tag) |
+| APK filenames | `yakushi-server-release-<yyyy-MM-dd>.apk` and the alpha client `yashi-client-alpha-0.2.3-alpha-<yyyy-MM-dd>.apk` (Yakushi 0.12.1+; older 0.3.0–0.12.0 used `tanoshi-mobile-server-release-<date>.apk`; 0.1.0/0.2.0 used `app-debug.apk`) |
 | Signing key | `android/keystore/tanoshi-signing.jks` (alias `tanoshi`), shared by all releases |
 | Android NDK (native rebuilds only) | r26+ |
 

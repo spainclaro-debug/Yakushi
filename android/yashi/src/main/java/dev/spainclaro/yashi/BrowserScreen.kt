@@ -202,7 +202,7 @@ private val GLOBAL_FIX_JS = """
   var style = document.createElement('style');
   style.id = 'yashi-global-fix';
   style.textContent = [
-    '.reader-settings.modal { bottom: 0 !important; max-height: 76vh !important; z-index: 300 !important; }',
+    '.reader-settings.modal { bottom: 10vh !important; max-height: 70vh !important; z-index: 400 !important; }',
     'div[style*="z-index: 120"] { z-index: 500 !important; }'
   ].join('\n');
   (document.head || document.documentElement).appendChild(style);
@@ -240,15 +240,16 @@ private val READER_FIX_JS = """
     var h = window.innerHeight || document.documentElement.clientHeight || 0;
     if (!h) return;
     var pageList = document.getElementById('page-list');
-    // The original double-page renderer centres the flex row; single-page does
-    // not. Use that to give double its two 50% columns without side/middle
-    // margins, matching the browser frontend's gapless spread.
-    var double = !!pageList && getComputedStyle(pageList).justifyContent === 'center';
+    // Detect the two-image spread from what is actually visible (more robust
+    // than relying only on the flex justify value across WebView versions).
+    var images = pageList ? [...pageList.querySelectorAll(':scope > img')] : [];
+    var visibleImages = images.filter(function(i) { return getComputedStyle(i).display !== 'none'; });
+    var double = visibleImages.length > 1 || (!!pageList && getComputedStyle(pageList).justifyContent === 'center');
     var imageRule = double
       ? '#page-list > img { width: 50% !important; height: ' + h + 'px !important; max-width: 50% !important; max-height: ' + h + 'px !important; object-fit: contain !important; pointer-events: none !important; margin: 0 !important; }'
       : '#page-list > img { width: auto !important; height: auto !important; max-width: 100vw !important; max-height: ' + h + 'px !important; object-fit: contain !important; pointer-events: none !important; margin: auto !important; }';
     style.textContent = [
-      '#page-list { width: 100vw !important; height: ' + h + 'px !important; overflow: hidden !important; }',
+      '#page-list { width: 100vw !important; height: ' + h + 'px !important; overflow: hidden !important; gap: 0 !important; column-gap: 0 !important; }',
       imageRule,
       '#next, #prev, #hide-bar { pointer-events: auto !important; touch-action: manipulation !important; }',
       '.reader-settings.modal { z-index: 200 !important; }',

@@ -3,7 +3,7 @@
 All notable changes to the standalone Android app in `android/`. The app is
 versioned independently of the upstream Tanoshi server it bundles (currently
 Tanoshi **0.40.0**) and is released as GitHub releases tagged **`android-vX.Y.Z`**
-(for example `android-v0.16.10`). The Termux package in the repository root has
+(for example `android-v0.16.11`). The Termux package in the repository root has
 its own `PACKAGE_TAG` and `v*` release tags.
 
 Versioning: local/Gradle builds default to the version in
@@ -17,6 +17,45 @@ where the date is the UTC build date in CI (via `-PapkDate`) and the local
 date otherwise.
 
 ---
+
+## 0.16.11 — double-page gap and bottom-dialog fixes (Yakushi Server 0.16.11 + Yashi 0.2.3-alpha)
+
+### Changed / Fixed (server web UI, patch 0018)
+
+- New patch **`0018-web-ui-double-gap-modals.patch`** (applied after 0017):
+  migration modal gets a `migrate-modal` class (z-index 450); mobile CSS
+  (`@media(max-width:768px)`) raises `.reader-settings.modal` (Change Library/
+  category picker) to `bottom: 10vh`, `max-height: 70vh`, z-index 400; and
+  `#page-list` gets `gap: 0`/`column-gap: 0` so double-page spreads have no
+  central gap. Web UI rebuilt: same JS `tanoshi-web-4afd7dde3a71c66c`, new
+  wasm `tanoshi-web-1e08d7f7f62653b_bg.wasm`, new CSS
+  `styles-b0364bcc2eeaf0c6.css`; `libtanoshi.so` rebuilt. Yakushi Server
+  **0.16.11 / versionCode 1611**.
+
+### Fixed (Yashi 0.2.3-alpha)
+
+- **Paged double-page gap.** The paged injection now detects double mode from
+  the actually-visible images (`>1`) or flex centring and forces two adjacent
+  50% columns with `gap: 0` and zero margins; `#page-list` also gets `gap: 0`.
+- **Change Library / migration dialogs.** Global Yashi CSS sets
+  `.reader-settings.modal` to `bottom: 10vh`, `max-height: 70vh`, z-index 400
+  (category picker visible above the navigation bar) and keeps the migration
+  dialog above the topbar; the WebView remains navigation-bar padded.
+- Yashi **0.2.3-alpha / versionCode 203**, asset
+  `yashi-client-alpha-0.2.3-alpha-<date>.apk`. Deep link/Open in app, LAN and
+  save fixes from 0.16.10 remain.
+
+### Known issues (unchanged)
+
+- Paged reader remains unreliable on Android WebView (blank/partial pages,
+  unreliable mode switching, page next/prev may fail) — use
+  **Webtoon/Continuous** only; continuous/webtoon works.
+
+### Release
+
+- Tag `android-v0.16.11`, title "Yakushi Server 0.16.11 + Yashi 0.2.3-alpha",
+  assets `yakushi-server-release-<date>.apk` and
+  `yashi-client-alpha-0.2.3-alpha-<date>.apk`.
 
 ## 0.16.10 — fresh-tag release of the addendum (Yakushi Server 0.16.10 + Yashi 0.2.2-alpha)
 

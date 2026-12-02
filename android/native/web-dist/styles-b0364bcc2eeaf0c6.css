@@ -1116,3 +1116,26 @@ body.themed .settings-page .content :where(span, label, p, div, a, button, input
   color: var(--primary-color);
   font-weight: 600;
 }
+
+/* Reader double-page spreads must have no central gap in either browser or
+   Android WebView (the fixed nav overlay and inline widths otherwise leave a
+   sub-pixel/feature gap on some WebViews). */
+#page-list {
+  column-gap: 0 !important;
+  gap: 0 !important;
+}
+
+/* The manga page's bottom-sheet category picker and the migrate dialog sit too
+   low behind the Android system navigation bar in the Yashi client. Keep them
+   higher and above the fixed reader/tap overlays. */
+.migrate-modal {
+  z-index: 450 !important;
+}
+
+@media (max-width: 768px) {
+  .reader-settings.modal {
+    bottom: 10vh !important;
+    max-height: 70vh !important;
+    z-index: 400 !important;
+  }
+}

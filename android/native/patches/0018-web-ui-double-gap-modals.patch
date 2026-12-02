@@ -1,0 +1,39 @@
+--- a/crates/tanoshi-web/src/manga.rs
++++ b/crates/tanoshi-web/src/manga.rs
+@@ -464,6 +464,7 @@
+     fn render_migrate_modal(manga: Rc<Self>) -> Dom {
+         html!("div", {
+             .child_signal(manga.migrate_open.signal().map(clone!(manga => move |open| open.then(|| html!("div", {
++                .class("migrate-modal")
+                 .style("position", "fixed")
+                 .style("top", "0")
+                 .style("left", "0")
+--- a/crates/tanoshi-web/static/css/styles.scss
++++ b/crates/tanoshi-web/static/css/styles.scss
+@@ -1272,3 +1272,26 @@
+         font-weight: 600;
+     }
+ }
++
++/* Reader double-page spreads must have no central gap in either browser or
++   Android WebView (the fixed nav overlay and inline widths otherwise leave a
++   sub-pixel/feature gap on some WebViews). */
++#page-list {
++    column-gap: 0 !important;
++    gap: 0 !important;
++}
++
++/* The manga page's bottom-sheet category picker and the migrate dialog sit too
++   low behind the Android system navigation bar in the Yashi client. Keep them
++   higher and above the fixed reader/tap overlays. */
++.migrate-modal {
++    z-index: 450 !important;
++}
++
++@media (max-width: 768px) {
++    .reader-settings.modal {
++        bottom: 10vh !important;
++        max-height: 70vh !important;
++        z-index: 400 !important;
++    }
++}

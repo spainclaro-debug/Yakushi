@@ -65,7 +65,9 @@ web dist/binary). **0.16.9** rebuilt the web UI with patch **0017** (manga-page
 topbar title removed). **0.16.10** re-tags the addendum (server app Open in app
 → Yashi deep-link/install flow, Yashi **0.2.2-alpha** double-page/modal
 fixes) and uses the **same 0.16.9 native build** — the addendum is app-side
-Kotlin only; the web dist/`libtanoshi.so` are unchanged. Offline chapters are extracted as page images into public
+Kotlin only; the web dist/`libtanoshi.so` were unchanged in 0.16.10; **0.16.11 rebuilds the web UI
+with patch 0018** (gapless double spreads, raised mobile bottom dialogs) and a
+new wasm/CSS while the app-side changes remain Kotlin/JS. Offline chapters are extracted as page images into public
 `<external storage>/yakushi/.downloaded/<manga>/<chapter>/` by the server
 worker (patch 0005 + app public `download_path`; see step 1).
 
@@ -255,11 +257,16 @@ the equivalent manual steps, which is what the scripts automate.
      `render_topbar` (`crates/tanoshi-web/src/manga.rs`); the back arrow,
      refresh, Migrate and open-link controls remain and the title is still in
      the manga page content.
+   - **`native/patches/0018-web-ui-double-gap-modals.patch`** (0.16.11, applied
+     after 0017): migration dialog gets a `migrate-modal` class (z-index 450);
+     mobile CSS raises `.reader-settings.modal` to `bottom:10vh`,
+     `max-height:70vh`, z-index 400; `#page-list` gets `gap:0`/`column-gap:0`.
+     New wasm/CSS (JS name unchanged).
    - These web patches only matter when regenerating the wasm UI: the vendored
      `native/web-dist/` already contains the patched output, so a normal server
      rebuild uses it as-is. `build_tanoshi.sh` applies them automatically
      (infinite scroll → web features → 0003 → `theme_settings.rs` +
-     0004 → 0007 → 0009 → 0010 → 0011 → 0012 → 0014 → 0015 → 0017).
+     0004 → 0007 → 0009 → 0010 → 0011 → 0012 → 0014 → 0015 → 0017 → 0018).
 5. **`native/patches/0005-downloads-tempchapter.patch`** (final in 0.13.5),
    applied after the app/loader patches: a new `AuthGuard` lets **any
    signed-in user** download/remove/reorder chapters and read the queue/
@@ -334,6 +341,8 @@ git apply ../android/native/patches/0015-web-ui-continuous-read-status.patch
 # Note: no 0016 — the paged-reader rewrite was reverted in 0.16.8
 # Manga-page topbar title removed (0.16.9)
 git apply ../android/native/patches/0017-web-ui-manga-topbar-title.patch
+# Double-page gap + mobile bottom-dialog CSS (0.16.11)
+git apply ../android/native/patches/0018-web-ui-double-gap-modals.patch
 
 # Android app layer
 git apply ../android/native/patches/0001-android-app.patch
@@ -405,7 +414,7 @@ The server binary embeds the Tanoshi web UI (`crates/tanoshi-web/dist`) with
 `rust-embed`, so a web UI dist must exist before the server is compiled. The
 default source is the **vendored dist** in this directory:
 
-- `android/native/web-dist/` is the **rebuilt web UI** used by app 0.16.9/0.16.10+:
+- `android/native/web-dist/` is the **rebuilt web UI** used by app 0.16.11+:
   upstream Tanoshi 0.40.0's wasm UI built with
   `patches/tanoshi-infinite-scroll.patch` (auto-loading catalogue),
   `patches/tanoshi-web-ui.patch` + `patches/tanoshi-web-ui-settings.patch`
@@ -435,26 +444,28 @@ default source is the **vendored dist** in this directory:
   `native/patches/0015-web-ui-continuous-read-status.patch` (0.15.1:
   continuous read-status fix; patch 0006/reader Save image was deleted) and
   `native/patches/0017-web-ui-manga-topbar-title.patch` (0.16.9: redundant
-  manga-page topbar title removed). The 0.16.3–0.16.7 paged-reader rewrite
-  (patch 0016) was reverted in 0.16.8, so the reader is the known-good 0.15.1
-  implementation plus 0017. Its wasm bundle still contains the
+  manga-page topbar title removed) and
+  `native/patches/0018-web-ui-double-gap-modals.patch` (0.16.11: gapless
+  double spreads, mobile bottom-dialog z-index/placement). The 0.16.3–0.16.7
+  paged-reader rewrite (patch 0016) was reverted in 0.16.8, so the reader is the
+  known-good 0.15.1 implementation plus 0017/0018. Its wasm bundle still contains the
   `catalogue-scroll-sentinel`,
   which auto-loads the next catalogue page about 600 px before the viewport and
   turns the **Load More** button into *No more results* at the end.
-  Current dist asset names (0.16.9 build, unchanged in 0.16.10; 0.15.1 reader + manga topbar fix):
-  `tanoshi-web-4afd7dde3a71c66c.js`, `tanoshi-web-4bc029c3ccd5bf81_bg.wasm`,
-  `styles-b8b644c443a79429.css` (CSS unchanged).
+  Current dist asset names (0.16.11 build; 0.15.1 reader + topbar 0017 + dialogs/double-gap 0018):
+  `tanoshi-web-4afd7dde3a71c66c.js`, `tanoshi-web-1e08d7f7f62653b_bg.wasm`,
+  `styles-b0364bcc2eeaf0c6.css` (CSS changed by patch 0018).
 - `build_tanoshi.sh` picks the web UI in this order: an existing
   `crates/tanoshi-web/dist/`, then the vendored `android/native/web-dist/`
   (copied into place), then `trunk build --release`. A plain
   `./build_tanoshi.sh` therefore uses the vendored rebuilt UI with no web
   toolchain installed.
-- The checked-in `libtanoshi.so` was rebuilt this way for app **v0.16.9** (reused by v0.16.10)
+- The checked-in `libtanoshi.so` was rebuilt this way for app **v0.16.11**
   (0.16.8/0.16.3/0.16.4/0.15.x/0.14.0/0.13.x/0.7.0/0.8.0 used earlier rebuilt
   dists; 0.2.0/0.5.0/0.6.0 used older dists). The 0.16.8 rebuild restored the
-  0.15.1 reader and dropped patch 0016; the 0.16.9 rebuild adds patch 0017
-  (manga topbar title removed); all earlier patches stay in the binary and
-  patch 0006 stays deleted.
+  0.15.1 reader and dropped patch 0016; 0.16.9 added patch 0017 (manga topbar
+  title removed) and 0.16.11 adds patch 0018 (double-gap/modal CSS); all
+  earlier patches stay in the binary and patch 0006 stays deleted.
 - **0.16.0/0.16.1/0.16.2 do not change the native binaries.** Yakushi Server
   0.16.0/0.16.1/0.16.2 are re-releases of the 0.15.1 server (version bumps
   only) published together with the Yashi client (0.1.2 in 0.16.2); the web
@@ -844,9 +855,10 @@ CSS unchanged). **0.16.0/0.16.1/0.16.2 do not rebuild the native binaries**
 web dist and `libtanoshi.so` stay as in 0.15.1). **0.16.3–0.16.7 briefly
 rebuilt it with patch 0016 (paged-reader rewrite), and 0.16.8 reverted that to
 the 0.15.1 web dist and rebuilt `libtanoshi.so` from it** (patch 0016 deleted;
-new JS/wasm restoring the old reader, CSS unchanged). **0.16.9 rebuilds it
+new JS/wasm restoring the old reader, CSS unchanged). **0.16.9 rebuilt it
 again with patch 0017** (manga-page topbar title removed; new JS/wasm, CSS
-unchanged). The exported extension sources
+unchanged), and **0.16.11 rebuilds it with patch 0018** (gapless double spreads
++ mobile bottom-dialog CSS; new wasm/CSS, JS name unchanged). The exported extension sources
 (`android/extensions/sources/`), repo template and `build_extension.sh` were
 added in 0.6.0; the canonical catalogs/plugins moved to the separate
 `tanoshi-extension` repository in 0.7.0. Releases that only change the app UI

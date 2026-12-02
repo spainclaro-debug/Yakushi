@@ -226,10 +226,10 @@ Termux package tags do not trigger the workflow at all (see Q6). For a tag,
 CI derives `versionName` from `android-vX.Y.Z`, sets
 `versionCode = X * 10000 + Y * 100 + Z`, and names the APK
 `yakushi-server-release-<UTC date>.apk` via `-PapkDate`, passing all
-three to Gradle; local builds use the Gradle defaults (0.16.10 / 1610, local date).
+three to Gradle; local builds use the Gradle defaults (0.16.11 / 1611, local date).
 
 From 0.16.0 the same workflow also builds the **Yashi** client module
-(`:yashi:assembleDebug`; version defaults 0.2.2-alpha / versionCode 202, overridable
+(`:yashi:assembleDebug`; version defaults 0.2.3-alpha / versionCode 203, overridable
 with `-PyashiVersionName` / `-PyashiVersionCode`), uploads both APKs and
 publishes both assets (`yakushi-server-release-*.apk` and
 `yashi-client-release-*.apk`) on the release. `settings.gradle.kts` includes
@@ -293,11 +293,11 @@ tag), independent of the bundled Tanoshi server (0.40.0 /
 not change the bundled server; the two version lines are documented
 separately.
 
-Yashi has its own independent version line: **0.2.2-alpha / versionCode 202**, set
+Yashi has its own independent version line: **0.2.3-alpha / versionCode 203**, set
 in `android/yashi/build.gradle.kts` and overridable from CI
 (`-PyashiVersionName` / `-PyashiVersionCode`); it is not derived from the
 `android-vX.Y.Z` tag. For 0.16.0 the server app tag is `android-v0.16.0`
-(server 1610) while Yashi stays 0.2.2-alpha/202, published on the same release.
+(server 1611) while Yashi stays 0.2.3-alpha/203, published on the same release.
 
 *If wrong:* users could mistake app releases for server/extension releases;
 the docs state both versions explicitly in the Versions table and changelog.
@@ -1030,9 +1030,9 @@ and docs describe partial reads vs finishing a chapter.
 
 ### A50 — Yashi is a client-only companion app with local persistence
 
-Yashi 0.2.2-alpha is a separate Android application module (`android/yashi/`, package
-`dev.spainclaro.yashi`, APK `yashi-client-alpha-0.2.2-alpha-<yyyy-MM-dd>.apk`,
-version 0.2.2-alpha / versionCode 202, **alpha**) shipped in the same repository and signed with the
+Yashi 0.2.3-alpha is a separate Android application module (`android/yashi/`, package
+`dev.spainclaro.yashi`, APK `yashi-client-alpha-0.2.3-alpha-<yyyy-MM-dd>.apk`,
+version 0.2.3-alpha / versionCode 203, **alpha**) shipped in the same repository and signed with the
 same sideload key, but it is **client-only**: it does not bundle `libtanoshi`,
 does not start a server and makes no server-side changes. It connects to a
 Yakushi server over plain HTTP in a full-screen WebView. From 0.1.1 the
@@ -1104,7 +1104,7 @@ removed, which fixed blank chapter pages/missing reader images.
   to 500; the WebView also gets `navigationBarsPadding()` so bottom sheets clear
   the system navigation bar. These are applied on `onPageFinished`/
   `doUpdateVisitedHistory`.
-- **Deep link from the server app:** the server app's Open in app launches
+- **Deep link from the server app (0.16.10+):** the server app's Open in app launches
   Yashi via explicit component with extra
   `dev.spainclaro.yashi.extra.SERVER_URL = http://127.0.0.1:<port>`; Yashi's
   MainActivity reads it on create/new intent, parses it, adds it to history and
@@ -1216,6 +1216,37 @@ fallback depends on network access to GitHub and the system installer.
 the user can sideload the Yashi APK manually; the deep link only works when
 Yashi is installed on the same device (loopback URL), and the explicit
 component falls back to the release package id after the debug id.
+
+### A54 — Double-page gap and bottom-dialog fixes (0.16.11, patch 0018 + Yashi 0.2.3-alpha)
+
+Patch **`0018-web-ui-double-gap-modals.patch`** (applied after 0017) carries
+two CSS/markup changes:
+
+- `manga.rs` gives the migration dialog a `migrate-modal` class; the stylesheet
+  raises it to z-index 450 so it sits above the topbar/reader overlays.
+- `styles.scss` adds `#page-list { column-gap: 0 !important; gap: 0 !important; }`
+  (no sub-pixel/feature gap between double-page images in browser/WebView) and a
+  `@media (max-width: 768px)` rule raising `.reader-settings.modal` to
+  `bottom: 10vh`, `max-height: 70vh`, z-index 400 so the mobile Change Library/
+  category picker is visible above the navigation bar.
+  New dist: same JS `tanoshi-web-4afd7dde3a71c66c`, new wasm
+  `tanoshi-web-1e08d7f7f62653b_bg.wasm`, new CSS
+  `styles-b0364bcc2eeaf0c6.css` (CSS changed); `libtanoshi.so` rebuilt.
+  Server 0.16.11/1611.
+
+Yashi 0.2.3-alpha mirrors this client-side: the paged-only injection detects
+double mode from the actually-visible `#page-list > img` elements (`>1`) as
+well as `justify-content: center`, forces two adjacent 50% columns with
+`gap: 0`/zero margins, sets `#page-list { gap: 0; column-gap: 0 }`, and its
+global stylesheet sets `.reader-settings.modal` to `bottom: 10vh`,
+`max-height: 70vh`, z-index 400 while keeping the migration dialog above the
+topbar. The WebView remains navigation-bar padded. Paged mode is still an
+alpha known issue (blank/partial pages, mode switching/next-prev) — use
+Webtoon/Continuous.
+
+*If wrong:* the CSS is best-effort layout polish (no API/data changes);
+without patch 0018 the double spread may show a thin middle gap on some
+WebViews and the mobile dialogs can sit behind the navigation bar/topbar.
 
 ## Open questions for the repository owner
 
