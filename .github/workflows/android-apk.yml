@@ -79,9 +79,9 @@ jobs:
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
           echo "apk_date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
           # Yashi has its own version line, independent from the server tag.
-          echo "yashi_name=${YASHI_VERSION_NAME:-0.3.0-alpha}" >> "$GITHUB_OUTPUT"
-          echo "yashi_code=${YASHI_VERSION_CODE:-300}" >> "$GITHUB_OUTPUT"
-          echo "Building Yakushi '${NAME:-0.16.11 (default)}' code '${CODE:-1611 (default)}', Yashi '${YASHI_VERSION_NAME:-0.3.0-alpha}' code '${YASHI_VERSION_CODE:-300}'"
+          echo "yashi_name=${YASHI_VERSION_NAME:-0.4.0-alpha}" >> "$GITHUB_OUTPUT"
+          echo "yashi_code=${YASHI_VERSION_CODE:-400}" >> "$GITHUB_OUTPUT"
+          echo "Building Yakushi '${NAME:-0.16.11 (default)}' code '${CODE:-1611 (default)}', Yashi '${YASHI_VERSION_NAME:-0.4.0-alpha}' code '${YASHI_VERSION_CODE:-400}'"
 
       - name: Build debug APKs
         working-directory: android
@@ -95,8 +95,8 @@ jobs:
           chmod +x ./gradlew
           NAME="${APP_VERSION_NAME:-0.16.11}"
           CODE="${APP_VERSION_CODE:-1611}"
-          YASHI_NAME="${YASHI_VERSION_NAME:-0.3.0-alpha}"
-          YASHI_CODE="${YASHI_VERSION_CODE:-300}"
+          YASHI_NAME="${YASHI_VERSION_NAME:-0.4.0-alpha}"
+          YASHI_CODE="${YASHI_VERSION_CODE:-400}"
           ./gradlew :app:assembleDebug :yashi:assembleDebug --no-daemon --stacktrace \
             -PappVersionName="$NAME" -PappVersionCode="$CODE" \
             -PyashiVersionName="$YASHI_NAME" -PyashiVersionCode="$YASHI_CODE" \
@@ -121,12 +121,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
-          NOTES="Yakushi Server 0.16.11 is the standalone arm64-v8a Android app that bundles and runs the Yakushi manga server (no Termux), re-released together with **Yashi 0.3.0-alpha** (alpha build). Yashi is the companion Android browser client: camera QR scanning, address bar + history + saved servers with edit/delete, LAN discovery, dark/light/system theme, clear data, and full-screen WebView. The server web UI reader was reverted to the known-good 0.15.1 implementation, and the redundant manga title was removed from the manga-page topbar. Yashi 0.3.0-alpha fixes continuous/webtoon scrolling in the client, removes the middle gap in paged double-page mode, and raises/centres the Change Library and Migrate dialogs so their lists are visible in the WebView. Yashi alpha known issues: the paged reader mode is not usable (blank/partial pages, unreliable mode switching); page/next/prev controls in paged mode can fail; use Webtoon (Continous) mode only for reliable reading. Continuous/webtoon reading works. Other Yashi features (QR, saved addresses, LAN discovery, theme, clear data) are working. Install: download yakushi-server-release-<date>.apk and/or yashi-client-alpha-<version>-<date>.apk; sideload them. Existing Yakushi installs update from Settings -> Updates. See android/CHANGELOG.md and README.md for details and known issues."
+          NOTES="Yakushi Server 0.16.11 is the standalone arm64-v8a Android app that bundles and runs the Yakushi manga server (no Termux), re-released together with **Yashi 0.4.0-alpha** (alpha build). Yashi is the companion Android browser client: camera QR scanning, address bar + history + saved servers with edit/delete, LAN discovery, dark/light/system theme, clear data, and full-screen WebView. The server web UI reader was reverted to the known-good 0.15.1 implementation, and the redundant manga title was removed from the manga-page topbar. Yashi 0.4.0-alpha fixes continuous/webtoon scrolling in the client, removes the middle gap in paged double-page mode, and raises/centres the Change Library and Migrate dialogs so their lists are visible in the WebView. Yashi alpha known issues: the paged reader mode is not usable (blank/partial pages, unreliable mode switching); page/next/prev controls in paged mode can fail; use Webtoon (Continous) mode only for reliable reading. Continuous/webtoon reading works. Other Yashi features (QR, saved addresses, LAN discovery, theme, clear data) are working. Install: download yakushi-server-release-<date>.apk and/or yashi-client-alpha-<version>-<date>.apk; sideload them. Existing Yakushi installs update from Settings -> Updates. See android/CHANGELOG.md and README.md for details and known issues."
           APK_DIR=android/app/build/outputs/apk/debug
           YASHI_DIR=android/yashi/build/outputs/apk/debug
           gh release create "$TAG" \
             "$APK_DIR"/yakushi-server-release-*.apk \
             "$YASHI_DIR"/yashi-client-alpha-*.apk \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Yakushi Server 0.16.11 + Yashi 0.3.0-alpha" \
+            --title "Yakushi Server 0.16.11 + Yashi 0.4.0-alpha" \
             --notes "$NOTES"

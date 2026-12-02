@@ -20,8 +20,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Yashi draws edge-to-edge; MainScreen pads the status bar itself.
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+        // Keep the normal system-bar layout: the WebView then gets the same
+        // usable viewport a browser tab gets, instead of an edge-to-edge one.
+        WindowCompat.setDecorFitsSystemWindows(window, true)
         pendingServerUrl.value = intent?.getStringExtra(EXTRA_SERVER_URL)
         val store = AddressStore(this)
         setContent {
@@ -58,22 +59,27 @@ private fun YashiRoot(
     initialServerUrl: String?,
     onServerUrlConsumed: () -> Unit,
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    var activeUrl by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(initialServerUrl) {
         val raw = initialServerUrl ?: return@LaunchedEffect
         AddressParser.parse(raw)?.let { address ->
             store.addToHistory(address)
-            BrowserLauncher.open(context, address)
+            activeUrl = address.url
         }
         onServerUrlConsumed()
     }
-    MainScreen(
-        store = store,
-        theme = theme,
-        onThemeChange = onThemeChange,
-        onOpenServer = { address ->
-            store.addToHistory(address)
-            BrowserLauncher.open(context, address)
-        },
-    )
+    val url = activeUrl
+    if (url == null) {
+        MainScreen(
+            store = store,
+            theme = theme,
+            onThemeChange = onThemeChange,
+            onOpenServer = { address ->
+                store.addToHistory(address)
+                activeUrl = address.url
+            },
+        )
+    } else {
+        BrowserScreen(url = url, onExit = { activeUrl = null })
+    }
 }

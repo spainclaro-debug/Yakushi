@@ -10,7 +10,7 @@
 Yashi is a small Android client that connects a phone or tablet to a **Yakushi
 server** running on another device (or anywhere reachable by IP). It remembers
 servers, scans the server's LAN-sharing QR code, discovers Yakushi servers on
-the local network, and hosts the Yakushi web UI in a browser (Chrome Custom Tabs).
+the local network, and hosts the Yakushi web UI in a embedded browser-like viewer (default WebView layout, no injected CSS/JS).
 
 - **Client only:** Yashi does not bundle `libtanoshi.so`, does not run a server
   and makes no server-side changes.

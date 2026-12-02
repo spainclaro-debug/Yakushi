@@ -11,16 +11,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -182,16 +176,11 @@ fun MainScreen(
     }
 
     Scaffold(
-        // Insets are handled explicitly below: the content gets safe-drawing
-        // top/horizontal padding, and the bottom bar handles navigation-bar
-        // padding. Zeroing Scaffold's own insets avoids double spacing.
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             Surface(tonalElevation = 3.dp) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .navigationBarsPadding()
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -213,11 +202,6 @@ fun MainScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                // Only reserve the system status-bar height when it is
-                // actually shown. When the phone's fullscreen/cutout handling
-                // hides the status bar (e.g. "Show cutout"), this inset is
-                // zero and the content uses the full display.
-                .windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top))
                 .padding(horizontal = 20.dp),
         ) {
             Spacer(Modifier.height(16.dp))
@@ -227,7 +211,7 @@ fun MainScreen(
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                text = "Connect to your Yakushi server — opens in your browser",
+                text = "Connect to your Yakushi server",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
