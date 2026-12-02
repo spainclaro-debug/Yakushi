@@ -51,6 +51,13 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private fun openViewer(context: android.content.Context, address: ServerAddress) {
+    context.startActivity(
+        Intent(context, ViewerActivity::class.java)
+            .putExtra(ViewerActivity.EXTRA_URL, address.url),
+    )
+}
+
 @Composable
 private fun YashiRoot(
     store: AddressStore,
@@ -59,27 +66,22 @@ private fun YashiRoot(
     initialServerUrl: String?,
     onServerUrlConsumed: () -> Unit,
 ) {
-    var activeUrl by rememberSaveable { mutableStateOf<String?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(initialServerUrl) {
         val raw = initialServerUrl ?: return@LaunchedEffect
         AddressParser.parse(raw)?.let { address ->
             store.addToHistory(address)
-            activeUrl = address.url
+            openViewer(context, address)
         }
         onServerUrlConsumed()
     }
-    val url = activeUrl
-    if (url == null) {
-        MainScreen(
-            store = store,
-            theme = theme,
-            onThemeChange = onThemeChange,
-            onOpenServer = { address ->
-                store.addToHistory(address)
-                activeUrl = address.url
-            },
-        )
-    } else {
-        BrowserScreen(url = url, onExit = { activeUrl = null })
-    }
+    MainScreen(
+        store = store,
+        theme = theme,
+        onThemeChange = onThemeChange,
+        onOpenServer = { address ->
+            store.addToHistory(address)
+            openViewer(context, address)
+        },
+    )
 }

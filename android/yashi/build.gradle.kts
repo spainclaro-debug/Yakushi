@@ -9,8 +9,8 @@ plugins {
 
 // Yashi is the companion browser/client for a Yakushi server. It has its own
 // version line; CI can override it with -PyashiVersionName/-PyashiVersionCode.
-val yashiVersionName: String = providers.gradleProperty("yashiVersionName").orElse("0.4.0-alpha").get()
-val yashiVersionCode: Int = providers.gradleProperty("yashiVersionCode").orElse("400").get().toInt()
+val yashiVersionName: String = providers.gradleProperty("yashiVersionName").orElse("0.5.0-alpha").get()
+val yashiVersionCode: Int = providers.gradleProperty("yashiVersionCode").orElse("500").get().toInt()
 
 // Sideload APK file name, e.g. yashi-client-release-2026-11-27.apk.
 val apkDate: String = providers.gradleProperty("apkDate")
