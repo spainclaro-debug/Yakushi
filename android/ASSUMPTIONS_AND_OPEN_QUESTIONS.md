@@ -226,10 +226,10 @@ Termux package tags do not trigger the workflow at all (see Q6). For a tag,
 CI derives `versionName` from `android-vX.Y.Z`, sets
 `versionCode = X * 10000 + Y * 100 + Z`, and names the APK
 `yakushi-server-release-<UTC date>.apk` via `-PapkDate`, passing all
-three to Gradle; local builds use the Gradle defaults (0.16.11 / 1611, local date).
+three to Gradle; local builds use the Gradle defaults (0.16.12 / 1612, local date).
 
 From 0.16.0 the same workflow also builds the **Yashi** client module
-(`:yashi:assembleDebug`; version defaults 0.2.3-alpha / versionCode 203, overridable
+(`:yashi:assembleDebug`; version defaults 0.6.0-beta / versionCode 600, overridable
 with `-PyashiVersionName` / `-PyashiVersionCode`), uploads both APKs and
 publishes both assets (`yakushi-server-release-*.apk` and
 `yashi-client-release-*.apk`) on the release. `settings.gradle.kts` includes
@@ -293,11 +293,11 @@ tag), independent of the bundled Tanoshi server (0.40.0 /
 not change the bundled server; the two version lines are documented
 separately.
 
-Yashi has its own independent version line: **0.2.3-alpha / versionCode 203**, set
+Yashi has its own independent version line: **0.6.0-beta / versionCode 600**, set
 in `android/yashi/build.gradle.kts` and overridable from CI
 (`-PyashiVersionName` / `-PyashiVersionCode`); it is not derived from the
 `android-vX.Y.Z` tag. For 0.16.0 the server app tag is `android-v0.16.0`
-(server 1611) while Yashi stays 0.2.3-alpha/203, published on the same release.
+(server 1612) while Yashi stays 0.6.0-beta/600, published on the same release.
 
 *If wrong:* users could mistake app releases for server/extension releases;
 the docs state both versions explicitly in the Versions table and changelog.
@@ -1030,9 +1030,9 @@ and docs describe partial reads vs finishing a chapter.
 
 ### A50 — Yashi is a client-only companion app with local persistence
 
-Yashi 0.2.3-alpha is a separate Android application module (`android/yashi/`, package
-`dev.spainclaro.yashi`, APK `yashi-client-alpha-0.2.3-alpha-<yyyy-MM-dd>.apk`,
-version 0.2.3-alpha / versionCode 203, **alpha**) shipped in the same repository and signed with the
+Yashi 0.6.0-beta is a separate Android application module (`android/yashi/`, package
+`dev.spainclaro.yashi`, APK `yashi-client-beta-0.6.0-beta-<yyyy-MM-dd>.apk`,
+version 0.6.0-beta / versionCode 600, **beta**) shipped in the same repository and signed with the
 same sideload key, but it is **client-only**: it does not bundle `libtanoshi`,
 does not start a server and makes no server-side changes. It connects to a
 Yakushi server over plain HTTP in a full-screen WebView. From 0.1.1 the
@@ -1216,6 +1216,30 @@ fallback depends on network access to GitHub and the system installer.
 the user can sideload the Yashi APK manually; the deep link only works when
 Yashi is installed on the same device (loopback URL), and the explicit
 component falls back to the release package id after the debug id.
+
+### A55 — Yashi 0.6.0-beta uses a dedicated full-screen ViewerActivity
+
+In 0.6.0-beta the server viewer is no longer a Compose screen or an injected
+WebView: `MainActivity` (Compose home) starts a separate `ViewerActivity` with
+`EXTRA_URL` (extra `dev.spainclaro.yashi.extra.VIEWER_URL`). `ViewerActivity` is
+a plain `Activity` with a plain default `WebView` (JavaScript/DOM storage/
+database/images/cookies/`WebChromeClient`), black background, **no injected
+CSS/JS**, not wrapped in Compose. It draws edge-to-edge
+(`setDecorFitsSystemWindows(false)`), hides the system bars
+(`WindowInsetsCompat.Type.systemBars()`,
+`BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE`), keeps the screen on, and has no
+browser/Custom Tabs toolbar or floating back overlay; **system Back** calls
+`webView.goBack()` when possible, then finishes back to Yashi. The manifest
+declares `ViewerActivity` `exported=false` with `@style/Theme.Yashi.Viewer`;
+the home `MainActivity` keeps normal system-bar fitting. `SERVER_URL` deep
+links from the server app open the viewer directly. The old alpha-era
+`BrowserScreen`/injection stack is no longer used by the app. Historical alpha
+notes (A50/A54) remain as history.
+
+*If wrong:* the viewer still shows the whole Yakushi web UI, but leaves the
+system UI hidden until a swipe; the WebView is deliberately unmodified, so
+behaviour matches a plain browser tab (no client-side reader/double/modal
+workarounds; server web UI patch 0018 provides the mobile fixes).
 
 ### A54 — Double-page gap and bottom-dialog fixes (0.16.11, patch 0018 + Yashi 0.2.3-alpha)
 

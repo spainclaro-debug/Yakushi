@@ -51,8 +51,9 @@ class YashiClientManager(context: Context) {
     }
 
     /**
-     * Downloads the latest `yashi-client-alpha-*.apk` from the repository's
-     * GitHub releases into the app cache. No APK is installed here.
+     * Downloads the latest Yashi client APK (`yashi-client-alpha-*` or the
+     * current `yashi-client-beta-*`) from the repository's GitHub releases into
+     * the app cache. No APK is installed here.
      */
     suspend fun downloadLatest(): Result<File> = withContext(Dispatchers.IO) {
         try {
@@ -129,7 +130,7 @@ class YashiClientManager(context: Context) {
                 for (j in 0 until assets.length()) {
                     val asset = assets.optJSONObject(j) ?: continue
                     val name = asset.optString("name")
-                    if (name.startsWith("yashi-client-alpha-") && name.endsWith(".apk")) {
+                    if (name.startsWith("yashi-client-") && name.endsWith(".apk")) {
                         return asset.optString("browser_download_url")
                     }
                 }

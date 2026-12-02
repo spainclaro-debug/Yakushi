@@ -65,9 +65,12 @@ web dist/binary). **0.16.9** rebuilt the web UI with patch **0017** (manga-page
 topbar title removed). **0.16.10** re-tags the addendum (server app Open in app
 → Yashi deep-link/install flow, Yashi **0.2.2-alpha** double-page/modal
 fixes) and uses the **same 0.16.9 native build** — the addendum is app-side
-Kotlin only; the web dist/`libtanoshi.so` were unchanged in 0.16.10; **0.16.11 rebuilds the web UI
-with patch 0018** (gapless double spreads, raised mobile bottom dialogs) and a
-new wasm/CSS while the app-side changes remain Kotlin/JS. Offline chapters are extracted as page images into public
+Kotlin only; the web dist/`libtanoshi.so` were unchanged in 0.16.10. **0.16.11
+rebuilt the web UI with patch 0018** (gapless double spreads, raised mobile
+bottom dialogs) and a new wasm/CSS, and **0.16.12** is a version-only bundled
+re-release (same native build/web dist as 0.16.11) shipped with **Yashi
+0.6.0-beta**, whose dedicated full-screen viewer is Kotlin-only (no native
+changes). Offline chapters are extracted as page images into public
 `<external storage>/yakushi/.downloaded/<manga>/<chapter>/` by the server
 worker (patch 0005 + app public `download_path`; see step 1).
 
@@ -132,19 +135,20 @@ The scripts to run are:
 
 | Script | Purpose |
 | --- | --- |
-| `native/build_tanoshi.sh` | Fetch upstream Tanoshi at the pinned version, apply this repo's Termux patch set, the web-UI patches (`patches/tanoshi-web-ui*.patch` + 0003 + copied `theme_settings.rs` + 0004 + 0007 + 0009 + 0010 + 0011 + 0012 + 0014 + 0015), the Android app/extension-loader patches (0001 + 0002), the downloads patch (0005), the server layout-presets patch (0008 + copied `layout_presets.rs`) and the extension hot-reload patch (0013 + copied `extensions_reload.rs`), embed the vendored `native/web-dist/` web UI when the source tree has no `dist/`, and build the `aarch64-linux-android` server binary. |
+| `native/build_tanoshi.sh` | Fetch upstream Tanoshi at the pinned version, apply this repo's Termux patch set, the web-UI patches (`patches/tanoshi-web-ui*.patch` + 0003 + copied `theme_settings.rs` + 0004 + 0007 + 0009 + 0010 + 0011 + 0012 + 0014 + 0015 + 0017 + 0018), the Android app/extension-loader patches (0001 + 0002), the downloads patch (0005), the server layout-presets patch (0008 + copied `layout_presets.rs`) and the extension hot-reload patch (0013 + copied `extensions_reload.rs`), embed the vendored `native/web-dist/` web UI when the source tree has no `dist/`, and build the `aarch64-linux-android` server binary. |
 | `native/build_libarchive.sh` | Cross-build the minimal `libarchive.so` (zlib only) with the NDK CMake toolchain and stage its `pkg-config` file for `compress-tools`. |
 | `native/build_extension.sh` | Build one or all exported extension crates (`android/extensions/sources/`) for `aarch64-linux-android` inside the upstream extension workspace, strip them into `android/extensions/plugins/`, and print SHA-256/size + a catalog entry. |
 | `native/sync_prebuilt.sh` | Copy the built `tanoshi`, `libarchive.so` and the nine plugins into `android/app/src/main/jniLibs/arm64-v8a/` with the `lib` prefix and validate the ELF files. |
 
-The 0.16.10 addendum does not touch the native pipeline: `YashiClientManager`
-(server app) and the Yashi client's WebView injection are Kotlin/JS only; the
-embedded web dist and `libtanoshi.so` remain the **0.16.9 build (patch 0017)**, unchanged in 0.16.10.
+The 0.16.10 addendum and the 0.16.12 beta viewer do not touch the native
+pipeline: `YashiClientManager` (server app) and Yashi's viewer/home UI are
+Kotlin-only; the embedded web dist and `libtanoshi.so` remain the **0.16.11
+build (patch 0017/0018)**, reused unchanged in 0.16.12.
 
 The GitHub Actions release workflow builds **both apps** in 0.16.x:
 `:app:assembleDebug` (server, `yakushi-server-release-*.apk`) and
-`:yashi:assembleDebug` (Yashi alpha client, `yashi-client-alpha-*.apk`) and
-publishes both assets (Yashi labelled 0.2.2-alpha in 0.16.10). Yashi is a pure Kotlin/Compose module under
+`:yashi:assembleDebug` (Yashi beta client, `yashi-client-beta-*.apk`) and
+publishes both assets (Yashi labelled 0.6.0-beta in 0.16.12). Yashi is a pure Kotlin/Compose module under
 `android/yashi/` and does not use this native pipeline.
 
 The scripts are self-checking. Typical order: run `native/build_libarchive.sh`
@@ -414,7 +418,7 @@ The server binary embeds the Tanoshi web UI (`crates/tanoshi-web/dist`) with
 `rust-embed`, so a web UI dist must exist before the server is compiled. The
 default source is the **vendored dist** in this directory:
 
-- `android/native/web-dist/` is the **rebuilt web UI** used by app 0.16.11+:
+- `android/native/web-dist/` is the **rebuilt web UI** used by app 0.16.11/0.16.12+:
   upstream Tanoshi 0.40.0's wasm UI built with
   `patches/tanoshi-infinite-scroll.patch` (auto-loading catalogue),
   `patches/tanoshi-web-ui.patch` + `patches/tanoshi-web-ui-settings.patch`
@@ -452,7 +456,7 @@ default source is the **vendored dist** in this directory:
   `catalogue-scroll-sentinel`,
   which auto-loads the next catalogue page about 600 px before the viewport and
   turns the **Load More** button into *No more results* at the end.
-  Current dist asset names (0.16.11 build; 0.15.1 reader + topbar 0017 + dialogs/double-gap 0018):
+  Current dist asset names (0.16.11 build, unchanged in 0.16.12; 0.15.1 reader + topbar 0017 + dialogs/double-gap 0018):
   `tanoshi-web-4afd7dde3a71c66c.js`, `tanoshi-web-1e08d7f7f62653b_bg.wasm`,
   `styles-b0364bcc2eeaf0c6.css` (CSS changed by patch 0018).
 - `build_tanoshi.sh` picks the web UI in this order: an existing
@@ -460,7 +464,7 @@ default source is the **vendored dist** in this directory:
   (copied into place), then `trunk build --release`. A plain
   `./build_tanoshi.sh` therefore uses the vendored rebuilt UI with no web
   toolchain installed.
-- The checked-in `libtanoshi.so` was rebuilt this way for app **v0.16.11**
+- The checked-in `libtanoshi.so` was rebuilt this way for app **v0.16.11** (reused by v0.16.12)
   (0.16.8/0.16.3/0.16.4/0.15.x/0.14.0/0.13.x/0.7.0/0.8.0 used earlier rebuilt
   dists; 0.2.0/0.5.0/0.6.0 used older dists). The 0.16.8 rebuild restored the
   0.15.1 reader and dropped patch 0016; 0.16.9 added patch 0017 (manga topbar
@@ -857,8 +861,10 @@ rebuilt it with patch 0016 (paged-reader rewrite), and 0.16.8 reverted that to
 the 0.15.1 web dist and rebuilt `libtanoshi.so` from it** (patch 0016 deleted;
 new JS/wasm restoring the old reader, CSS unchanged). **0.16.9 rebuilt it
 again with patch 0017** (manga-page topbar title removed; new JS/wasm, CSS
-unchanged), and **0.16.11 rebuilds it with patch 0018** (gapless double spreads
-+ mobile bottom-dialog CSS; new wasm/CSS, JS name unchanged). The exported extension sources
+unchanged), and **0.16.11 rebuilt it with patch 0018** (gapless double spreads
++ mobile bottom-dialog CSS; new wasm/CSS, JS name unchanged). **0.16.12 is a
+version-only bundled re-release** (Yashi 0.6.0-beta) and reuses the same native
+binary/web dist — no native rebuild. The exported extension sources
 (`android/extensions/sources/`), repo template and `build_extension.sh` were
 added in 0.6.0; the canonical catalogs/plugins moved to the separate
 `tanoshi-extension` repository in 0.7.0. Releases that only change the app UI

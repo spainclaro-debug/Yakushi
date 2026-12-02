@@ -18,6 +18,7 @@ terminal install.
 
 - [What Yakushi is](#what-yakushi-is)
 - [Yashi client app](#yashi-client-app)
+- [What's new in 0.16.12](#whats-new-in-01612)
 - [What's new in 0.16.11](#whats-new-in-01611)
 - [What's new in 0.16.10](#whats-new-in-01610)
 - [What's new in 0.16.9](#whats-new-in-0169)
@@ -83,31 +84,50 @@ general-purpose browser every time.
   **18084**; custom ports can be typed/scanned).
 - **Settings:** choose **System / Dark / Light** theme, and **clear data** to
   forget all saved addresses and connection history.
-- **Full server UI:** once connected, Yashi displays the complete Yakushi web
-  frontend in a full-screen WebView with a normal status-bar-padded viewport
-  and a disabled/cleared cache. A small floating **back** button returns to the
-  Yashi start screen; it is automatically hidden on the catalogue
-  (`/catalogue`), manga (`/manga`) and reader (`/chapter`) pages, so it never
-  covers those screens. The system back button first walks the WebView history,
-  then returns to the start screen.
+- **Full-screen viewer:** once connected, Yashi opens the complete Yakushi web
+  frontend in a dedicated full-screen **ViewerActivity**: edge-to-edge with the
+  system status/navigation bars hidden (transient swipe reveals them), no
+  Chrome/Custom Tabs or browser toolbar, no floating back overlay, and a plain
+  default WebView (no injected CSS/JS, not wrapped in Compose). The system back
+  button walks the WebView history, then returns to Yashi. The home screen
+  functions above are unchanged.
 - **Open in app:** Yakushi Server's **Open in app** button launches Yashi on
   the running server (deep link `dev.spainclaro.yashi.extra.SERVER_URL` with
   `http://127.0.0.1:<port>`); if Yashi is not installed, Yakushi offers to
-  download the latest alpha APK from GitHub and install it.
-- **Known issue (alpha):** the **paged reader** can show blank/partial pages and
-  mode switching/page next-prev may fail on Android WebView. **Use
-  Webtoon/Continuous mode only** for reliable reading. Yashi tries a client-side
-  `/chapter` injection to size/fit pages and add tap fallbacks, but this is not
-  confirmed on real WebView devices.
-- **Download:** `yashi-client-release-<date>.apk` from the latest release on
-  this repository. It is signed with the same sideload key as Yakushi Server.
+  download/install Yashi (the server app's unchanged helper looks for the
+  latest Yashi APK (`yashi-client-alpha-*` / `yashi-client-beta-*`) asset, so for the beta you can also
+  sideload the beta APK directly).
+- **Download:** `yashi-client-beta-<version>-<date>.apk` (currently
+  `yashi-client-beta-0.6.0-beta-<date>.apk`) from the latest release on this
+  repository. It is signed with the same sideload key as Yakushi Server.
   Yashi is a client only: it does not bundle or run the server.
 
-Yashi **0.2.3-alpha** is released together with Yakushi Server 0.16.11. It is an **alpha**: the paged reader is unreliable on Android WebView (use Webtoon/Continuous only); other features are expected working. See the
+Yashi **0.6.0-beta** is released together with Yakushi Server 0.16.12 with a dedicated full-screen viewer (edge-to-edge, hidden system bars, no browser toolbar/overlay, plain WebView, system Back). See the
 [Yashi source module](android/yashi/) and [Android README](android/README.md)
 for build details.
 
 ---
+
+## What's new in 0.16.12
+
+- **Bundled beta release.** **Yakushi Server 0.16.12 / 1612** is a version-only
+  re-release (same native binary and web dist as 0.16.11) so the server and the
+  new beta client ship together. **Yashi 0.6.0-beta** (versionCode 600, asset
+  `yashi-client-beta-0.6.0-beta-<date>.apk`) is now a **beta**.
+- **New full-screen Yashi viewer.** Viewing a server now uses a dedicated
+  `ViewerActivity`: edge-to-edge with system status/navigation bars hidden
+  (swipe reveals them temporarily), no Chrome/Custom Tabs or browser toolbar,
+  no floating back overlay, and a plain default WebView with **no injected
+  CSS/JS** and not wrapped in Compose. **System Back** walks the WebView
+  history and then returns to Yashi. Yashi's home screen is unchanged (address
+  bar/Go, history, saved servers with edit/delete, QR scan, LAN discovery,
+  theme, clear data, and the server app's deep links).
+- **Release:** tag `android-v0.16.12`, title
+  "Yakushi Server 0.16.12 + Yashi 0.6.0-beta", assets
+  `yakushi-server-release-<date>.apk` and
+  `yashi-client-beta-0.6.0-beta-<date>.apk`.
+
+Previous release — **0.16.11** — and its features:
 
 ## What's new in 0.16.11
 
@@ -189,7 +209,7 @@ Previous release — **0.16.9** — and its features:
   the `dev.spainclaro.yashi.extra.SERVER_URL` extra, with package-visibility
   queries for both Yashi ids), and Yashi opens that server (adding it to
   history). If Yashi is missing or the launch fails, Yakushi shows **Install
-  Yashi?**; **Download Yashi** fetches the latest `yashi-client-alpha-*.apk`
+  Yashi?**; **Download Yashi** fetches the latest Yashi APK (`yashi-client-alpha-*` / `yashi-client-beta-*`)
   from this repository's GitHub releases into the app cache and starts the
   normal system installer (asking for the unknown-apps permission when needed).
 - **Yashi: double-page gap and bottom modals fixed.** Paged double mode now
@@ -784,7 +804,7 @@ both `lib/build.sh` (Termux) and `android/native/build_tanoshi.sh` (app).
 | Path | Contents |
 | --- | --- |
 | `android/` | The standalone Yakushi Server app (Kotlin/Compose) and its prebuilt `arm64-v8a` binaries, plus the native build pipeline. |
-| `android/yashi/` | **Yashi 0.2.3-alpha**, the companion Android client (pure Kotlin/Compose, no native code): address bar/history/saved servers, QR scanning, local-network discovery and a full-screen WebView for a Yakushi server. |
+| `android/yashi/` | **Yashi 0.6.0-beta**, the companion Android client (pure Kotlin/Compose, no native code): address bar/history/saved servers, QR scanning, local-network discovery and a full-screen WebView for a Yakushi server. |
 | `patches/` | Fork patches applied to upstream Tanoshi and its extensions. |
 | `extensions/` | Sources of the ported extensions (Atsumaru, MadaraDex, QiScans, MangaBall, HentaiNexus). |
 | `lib/` | Termux package build scripts. |
@@ -795,20 +815,18 @@ both `lib/build.sh` (Termux) and `android/native/build_tanoshi.sh` (app).
 
 ## Releases
 
-- The current release is **0.16.11** (`android-v0.16.11`): **Yakushi Server
-  0.16.11** (`yakushi-server-release-<date>.apk`, rebuilt web UI with patch
-  0018 — gapless double spreads and raised bottom dialogs) and **Yashi
-  0.2.3-alpha** (`yashi-client-alpha-0.2.3-alpha-<date>.apk`, alpha with known
-  paged-reader issues but fixed double gap/modal placement and working
-  continuous/webtoon) are published together on the same GitHub release with
-  title "Yakushi Server 0.16.11 + Yashi 0.2.3-alpha".
+- The current release is **0.16.12** (`android-v0.16.12`): **Yakushi Server
+  0.16.12** (`yakushi-server-release-<date>.apk`, version-only re-release;
+  same native binary/web dist as 0.16.11) and **Yashi 0.6.0-beta**
+  (`yashi-client-beta-0.6.0-beta-<date>.apk`, beta with the dedicated
+  full-screen viewer) are published together on the same GitHub release with
+  title "Yakushi Server 0.16.12 + Yashi 0.6.0-beta".
 - Android releases use tags **`android-vX.Y.Z`** (for example
-  `android-v0.16.11`). CI builds both apps (`:app` and `:yashi`) and publishes
-  both APKs with combined release notes (including the Yashi alpha known
-  issues).
-- Yashi has its own version line (**0.2.3-alpha / versionCode 203**); local
+  `android-v0.16.12`). CI builds both apps (`:app` and `:yashi`) and publishes
+  both APKs with combined release notes.
+- Yashi has its own version line (**0.6.0-beta / versionCode 600**); local
   builds default to it, and CI can override it with `-PyashiVersionName` /
-  `-PyashiVersionCode`. The server app defaults to 0.16.11 / versionCode 1611.
+  `-PyashiVersionCode`. The server app defaults to 0.16.12 / versionCode 1612.
 - Termux package releases use `v*` tags (`PACKAGE_TAG`), independent of the
   app's version.
 - The in-app updater compares the numeric version of published `android-v*`

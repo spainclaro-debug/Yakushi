@@ -3,7 +3,7 @@
 All notable changes to the standalone Android app in `android/`. The app is
 versioned independently of the upstream Tanoshi server it bundles (currently
 Tanoshi **0.40.0**) and is released as GitHub releases tagged **`android-vX.Y.Z`**
-(for example `android-v0.16.11`). The Termux package in the repository root has
+(for example `android-v0.16.12`). The Termux package in the repository root has
 its own `PACKAGE_TAG` and `v*` release tags.
 
 Versioning: local/Gradle builds default to the version in
@@ -17,6 +17,41 @@ where the date is the UTC build date in CI (via `-PapkDate`) and the local
 date otherwise.
 
 ---
+
+## 0.16.12 — bundled beta release (Yakushi Server 0.16.12 + Yashi 0.6.0-beta)
+
+### Changed
+
+- **Bundled version-only re-release.** Yakushi Server **0.16.12 / versionCode
+  1612** is a version bump only: the native binary and embedded web dist are
+  the same as 0.16.11 (0.15.1 reader + patch 0017/0018). It ships together with
+  the new beta client.
+- **Yashi is now 0.6.0-beta** (versionCode **600**, asset
+  **`yashi-client-beta-0.6.0-beta-<date>.apk`**, same signing key).
+- **New full-screen viewer.** Viewing a server now opens a dedicated
+  **`ViewerActivity`** instead of the Compose `BrowserScreen`:
+  - edge-to-edge with the system status/navigation bars hidden
+    (`WindowInsetsControllerCompat`, `BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE`)
+    and the screen kept on while reading;
+  - no Chrome/Custom Tabs or browser toolbar and **no floating back overlay**;
+  - a plain default WebView (JavaScript, DOM storage, database, images,
+    cookies, `WebChromeClient`) with **no injected CSS/JS**, not wrapped in
+    Compose;
+  - **system Back** walks WebView history and then returns to Yashi;
+  - a black viewer background; `ViewerActivity` is `exported=false` with its
+    own full-screen theme.
+- Yashi's home screen is unchanged: address + Go, history, saved-server
+  edit/delete, QR scan, LAN discovery, System/Dark/Light theme, clear data and
+  the server app's `SERVER_URL` deep links.
+- No alpha paged-reader known-issue wording for this beta viewer: it uses
+  native WebView behaviour with no injected workarounds. (Historical 0.2.x
+  alpha notes above remain historical.)
+
+### Release
+
+- Tag `android-v0.16.12`, title "Yakushi Server 0.16.12 + Yashi 0.6.0-beta",
+  assets `yakushi-server-release-<date>.apk` and
+  `yashi-client-beta-0.6.0-beta-<date>.apk`.
 
 ## 0.16.11 — double-page gap and bottom-dialog fixes (Yakushi Server 0.16.11 + Yashi 0.2.3-alpha)
 
@@ -72,7 +107,7 @@ Feature content is the 0.16.9 addendum (unchanged):
 - server app **Open in app** launches Yashi (explicit component +
   `dev.spainclaro.yashi.extra.SERVER_URL = http://127.0.0.1:<port>`,
   package-visibility `<queries>`), and if Yashi is missing offers **Install
-  Yashi?/Download Yashi** (latest `yashi-client-alpha-*.apk` from this repo's
+  Yashi?/Download Yashi** (latest Yashi APK (`yashi-client-alpha-*` / `yashi-client-beta-*`) from this repo's
   GitHub releases into the app cache via `UpdateManager.installUpdate`, with
   the unknown-apps permission prompt);
 - Yashi 0.2.2-alpha includes save-address crash fix (namespaced keys), LAN
@@ -109,7 +144,7 @@ Feature content is the 0.16.9 addendum (unchanged):
   ids (Android 11 package visibility).
 - **Missing-Yashi install flow.** If Yashi is not installed or cannot be
   launched, the app shows **Install Yashi?**; **Download Yashi** downloads the
-  newest `yashi-client-alpha-*.apk` asset from this repository's GitHub
+  newest Yashi APK (`yashi-client-alpha-*` / `yashi-client-beta-*`) asset from this repository's GitHub
   releases (`api.github.com/repos/spainclaro-debug/Yakushi/releases?per_page=10`)
   into the app cache and hands it to the existing `UpdateManager.installUpdate`
   system installer. It prompts for the unknown-apps/install permission when

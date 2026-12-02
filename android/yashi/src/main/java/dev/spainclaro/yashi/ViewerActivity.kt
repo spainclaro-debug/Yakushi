@@ -4,8 +4,6 @@ import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
-import android.view.Gravity
-import android.view.View
 import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
@@ -14,7 +12,6 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
-import android.widget.TextView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -24,8 +21,8 @@ import androidx.core.view.WindowInsetsControllerCompat
  *
  * Deliberately a plain Activity with a plain default WebView, no Compose wrapper
  * and no injected CSS/JS. The entire display is used (system bars hidden), so
- * there is no browser/Custom Tabs toolbar; a small floating back control is
- * drawn over the web content.
+ * there is no browser/Custom Tabs toolbar; the system Back gesture/button
+ * returns to Yashi.
  */
 class ViewerActivity : Activity() {
     private lateinit var webView: WebView
@@ -65,8 +62,8 @@ class ViewerActivity : Activity() {
                     error: WebResourceError?,
                 ) {
                     super.onReceivedError(view, request, error)
-                    // Keep the browser-level error page; the floating Back
-                    // button still returns to Yashi.
+                    // Keep the browser-level error page; system Back still
+                    // returns to Yashi.
                 }
             }
             loadUrl(url)
@@ -77,37 +74,6 @@ class ViewerActivity : Activity() {
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT,
             ),
-        )
-
-        val density = resources.displayMetrics.density
-        val back = TextView(this).apply {
-            text = "←"
-            textSize = 26f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            setPadding(
-                (14 * density).toInt(),
-                (10 * density).toInt(),
-                (14 * density).toInt(),
-                (14 * density).toInt(),
-            )
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0x99000000.toInt())
-                cornerRadius = 28 * density
-            }
-            contentDescription = "Back to Yashi"
-            setOnClickListener { finish() }
-        }
-        root.addView(
-            back,
-            FrameLayout.LayoutParams(
-                (56 * density).toInt(),
-                (56 * density).toInt(),
-                Gravity.BOTTOM or Gravity.START,
-            ).apply {
-                leftMargin = (18 * density).toInt()
-                bottomMargin = (92 * density).toInt()
-            },
         )
 
         setContentView(root)
