@@ -177,6 +177,9 @@ fun BrowserScreen(
                     modifier = Modifier.fillMaxSize(),
                     factory = { viewContext ->
                         WebView(viewContext).apply {
+                            // Prioritise the renderer while the embedded UI is
+                            // visible (large-heap is enabled in the manifest).
+                            setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
                             settings.databaseEnabled = true

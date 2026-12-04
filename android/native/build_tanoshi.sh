@@ -149,6 +149,14 @@ apply_patch "$HERE/patches/0024-web-ui-flush-sidebar.patch"
 apply_patch "$HERE/patches/0025-web-ui-catalogue-grid-hover.patch"
 # Web UI: transparent spinner and GitHub release version in settings.
 apply_patch "$HERE/patches/0026-web-ui-spinner-release-version.patch"
+# Web UI: persistent catalogue navigation rail, pinned settings, scroll perf.
+apply_patch "$HERE/patches/0027-web-ui-catalogue-nav-scroll.patch"
+# Web UI: frosted glass card with the cover backdrop.
+apply_patch "$HERE/patches/0028-web-ui-cover-glass-bg.patch"
+# Web UI: alphabetical sources, pinned-only filter, lighter card glass.
+apply_patch "$HERE/patches/0029-web-ui-source-filter-glass.patch"
+# Web UI: settings footer release version.
+apply_patch "$HERE/patches/0030-web-ui-release-version-1614.patch"
 say "applying Android app patches"
 apply_patch "$HERE/patches/0001-android-app.patch"
 # The extension loader is a new source file; `git diff` cannot carry it, so the

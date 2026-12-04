@@ -1,16 +1,16 @@
 /*
- * Source sidebar fallback.
+ * Source sidebar + "Pinned only" filter.
  *
- * The WASM frontend owns the sidebar, but on some SPA transitions its installed
- * source query can be skipped. This small progressive-enhancement script fills
- * the same DOM from the same GraphQL endpoint. Source ids can exceed
- * Number.MAX_SAFE_INTEGER, so ids are extracted from the raw JSON text instead
- * of JSON.parse.
+ * Fills the WASM sidebar from GraphQL so it remains reliable across SPA route
+ * transitions. Large source IDs are extracted from raw JSON to preserve exact
+ * values. Pinned ids and the filter state come from localStorage.
  */
 (function () {
   "use strict";
 
   var QUERY = "query FetchSources { installedSources(checkUpdate: false) { id name version icon } }";
+  var PINNED_KEY = "catalogue_list_pinned";
+  var FILTER_KEY = "catalogue_sidebar_pinned_only";
   var observer = null;
 
   function authToken() {
@@ -29,10 +29,51 @@
     return match ? match[1] : "";
   }
 
+  function pinnedIds() {
+    var raw = "";
+    try { raw = localStorage.getItem(PINNED_KEY) || ""; } catch (_) { return []; }
+    var ids = [];
+    var re = /(\d+)/g;
+    var match;
+    while ((match = re.exec(raw)) !== null) ids.push(match[1]);
+    return ids;
+  }
+
+  function pinnedOnlyEnabled() {
+    try { return localStorage.getItem(FILTER_KEY) === "1"; } catch (_) { return false; }
+  }
+
+  function setPinnedOnly(enabled) {
+    try { localStorage.setItem(FILTER_KEY, enabled ? "1" : "0"); } catch (_) {}
+  }
+
+  function ensureToggle(list) {
+    var sidebar = list.parentElement;
+    if (!sidebar) return null;
+    var existing = sidebar.querySelector(".source-pinned-toggle");
+    if (existing) return existing.querySelector("input");
+    var label = document.createElement("label");
+    label.className = "source-pinned-toggle";
+    var input = document.createElement("input");
+    input.type = "checkbox";
+    input.checked = pinnedOnlyEnabled();
+    var text = document.createElement("span");
+    text.textContent = "Pinned only";
+    label.appendChild(input);
+    label.appendChild(text);
+    sidebar.insertBefore(label, list);
+    input.addEventListener("change", function () {
+      setPinnedOnly(input.checked);
+      load();
+    });
+    return input;
+  }
+
   function render(rawJson, sourceId) {
     var list = document.querySelector(".source-sidebar-list");
     if (!list) return;
-    if (list.dataset.jsSourceId === sourceId && list.children.length) return;
+    var toggleInput = ensureToggle(list);
+    if (toggleInput) toggleInput.checked = pinnedOnlyEnabled();
 
     var entries = [];
     var re = /"id":(\d+),"name":("(?:\\.|[^"\\])*")/g;
@@ -43,9 +84,25 @@
       entries.push({ id: match[1], name: name });
     }
     if (!entries.length) return;
+    entries.sort(function (a, b) { return a.name.localeCompare(b.name, undefined, { sensitivity: "base" }); });
 
-    list.dataset.jsSourceId = sourceId;
+    var onlyPinned = pinnedOnlyEnabled();
+    var pinned = pinnedIds();
+    if (onlyPinned) entries = entries.filter(function (s) { return pinned.indexOf(s.id) !== -1; });
+
+    var key = sourceId + "|" + (onlyPinned ? "1" : "0") + "|" + pinned.join(",");
+    if (list.dataset.jsKey === key) return;
+    list.dataset.jsKey = key;
     list.textContent = "";
+
+    if (!entries.length) {
+      var empty = document.createElement("div");
+      empty.className = "source-sidebar-empty-text";
+      empty.textContent = onlyPinned ? "No pinned sources" : "No installed sources";
+      list.appendChild(empty);
+      return;
+    }
+
     entries.forEach(function (source) {
       var button = document.createElement("button");
       button.className = "source-sidebar-item" + (source.id === sourceId ? " active" : "");
@@ -57,8 +114,6 @@
       });
       list.appendChild(button);
     });
-    var empty = document.querySelector(".source-sidebar-empty-text");
-    if (empty) empty.textContent = "";
   }
 
   function load() {
@@ -78,7 +133,7 @@
     })
       .then(function (response) { return response.text(); })
       .then(function (text) { render(text, sourceId); })
-      .catch(function () { /* WASM will keep trying; fail silently */ });
+      .catch(function () { /* WASM keeps trying; fail silently */ });
   }
 
   function schedule() {

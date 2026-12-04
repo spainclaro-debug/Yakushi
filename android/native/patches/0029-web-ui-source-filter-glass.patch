@@ -1,0 +1,224 @@
+--- a/crates/tanoshi-web/src/catalogue_list.rs
++++ b/crates/tanoshi-web/src/catalogue_list.rs
+@@ -160,12 +160,13 @@
+         catalogue.loader.load(clone!(catalogue => async move {
+             match query::fetch_sources().await {
+                 Ok(result) => {
+-                    let sources: Vec<Source> = result.iter().map(|s| Source {
++                    let mut sources: Vec<Source> = result.iter().map(|s| Source {
+                         id: s.id,
+                         name: s.name.clone(),
+                         version: s.version.clone(),
+                         icon: s.icon.clone(),
+                     }).collect();
++                    sources.sort_by(|a, b| a.name.to_ascii_lowercase().cmp(&b.name.to_ascii_lowercase()));
+ 
+                     let mut cover_list_map = catalogue.cover_list_map.lock_mut();
+                     for source in sources.iter() {
+--- a/crates/tanoshi-web/src/catalogue.rs
++++ b/crates/tanoshi-web/src/catalogue.rs
+@@ -181,7 +181,7 @@
+         catalogue.source_loader.load(clone!(catalogue => async move {
+             match query::fetch_sources().await {
+                 Ok(sources) => {
+-                    let sources: Vec<InstalledSource> = sources
++                    let mut sources: Vec<InstalledSource> = sources
+                         .iter()
+                         .map(|source| InstalledSource {
+                             id: source.id,
+@@ -189,6 +189,7 @@
+                             icon: source.icon.clone(),
+                         })
+                         .collect();
++                    sources.sort_by(|a, b| a.name.to_ascii_lowercase().cmp(&b.name.to_ascii_lowercase()));
+                     catalogue.sources.lock_mut().replace_cloned(sources.clone());
+                     if let Ok(raw) = serde_json::to_string(&sources) {
+                         let _ = local_storage().set_item(SIDEBAR_SOURCES_KEY, &raw);
+--- a/crates/tanoshi-web/static/js/source_sidebar.js
++++ b/crates/tanoshi-web/static/js/source_sidebar.js
+@@ -1,16 +1,16 @@
+ /*
+- * Source sidebar fallback.
++ * Source sidebar + "Pinned only" filter.
+  *
+- * The WASM frontend owns the sidebar, but on some SPA transitions its installed
+- * source query can be skipped. This small progressive-enhancement script fills
+- * the same DOM from the same GraphQL endpoint. Source ids can exceed
+- * Number.MAX_SAFE_INTEGER, so ids are extracted from the raw JSON text instead
+- * of JSON.parse.
++ * Fills the WASM sidebar from GraphQL so it remains reliable across SPA route
++ * transitions. Large source IDs are extracted from raw JSON to preserve exact
++ * values. Pinned ids and the filter state come from localStorage.
+  */
+ (function () {
+   "use strict";
+ 
+   var QUERY = "query FetchSources { installedSources(checkUpdate: false) { id name version icon } }";
++  var PINNED_KEY = "catalogue_list_pinned";
++  var FILTER_KEY = "catalogue_sidebar_pinned_only";
+   var observer = null;
+ 
+   function authToken() {
+@@ -29,10 +29,51 @@
+     return match ? match[1] : "";
+   }
+ 
++  function pinnedIds() {
++    var raw = "";
++    try { raw = localStorage.getItem(PINNED_KEY) || ""; } catch (_) { return []; }
++    var ids = [];
++    var re = /(\d+)/g;
++    var match;
++    while ((match = re.exec(raw)) !== null) ids.push(match[1]);
++    return ids;
++  }
++
++  function pinnedOnlyEnabled() {
++    try { return localStorage.getItem(FILTER_KEY) === "1"; } catch (_) { return false; }
++  }
++
++  function setPinnedOnly(enabled) {
++    try { localStorage.setItem(FILTER_KEY, enabled ? "1" : "0"); } catch (_) {}
++  }
++
++  function ensureToggle(list) {
++    var sidebar = list.parentElement;
++    if (!sidebar) return null;
++    var existing = sidebar.querySelector(".source-pinned-toggle");
++    if (existing) return existing.querySelector("input");
++    var label = document.createElement("label");
++    label.className = "source-pinned-toggle";
++    var input = document.createElement("input");
++    input.type = "checkbox";
++    input.checked = pinnedOnlyEnabled();
++    var text = document.createElement("span");
++    text.textContent = "Pinned only";
++    label.appendChild(input);
++    label.appendChild(text);
++    sidebar.insertBefore(label, list);
++    input.addEventListener("change", function () {
++      setPinnedOnly(input.checked);
++      load();
++    });
++    return input;
++  }
++
+   function render(rawJson, sourceId) {
+     var list = document.querySelector(".source-sidebar-list");
+     if (!list) return;
+-    if (list.dataset.jsSourceId === sourceId && list.children.length) return;
++    var toggleInput = ensureToggle(list);
++    if (toggleInput) toggleInput.checked = pinnedOnlyEnabled();
+ 
+     var entries = [];
+     var re = /"id":(\d+),"name":("(?:\\.|[^"\\])*")/g;
+@@ -43,9 +84,25 @@
+       entries.push({ id: match[1], name: name });
+     }
+     if (!entries.length) return;
++    entries.sort(function (a, b) { return a.name.localeCompare(b.name, undefined, { sensitivity: "base" }); });
+ 
+-    list.dataset.jsSourceId = sourceId;
++    var onlyPinned = pinnedOnlyEnabled();
++    var pinned = pinnedIds();
++    if (onlyPinned) entries = entries.filter(function (s) { return pinned.indexOf(s.id) !== -1; });
++
++    var key = sourceId + "|" + (onlyPinned ? "1" : "0") + "|" + pinned.join(",");
++    if (list.dataset.jsKey === key) return;
++    list.dataset.jsKey = key;
+     list.textContent = "";
++
++    if (!entries.length) {
++      var empty = document.createElement("div");
++      empty.className = "source-sidebar-empty-text";
++      empty.textContent = onlyPinned ? "No pinned sources" : "No installed sources";
++      list.appendChild(empty);
++      return;
++    }
++
+     entries.forEach(function (source) {
+       var button = document.createElement("button");
+       button.className = "source-sidebar-item" + (source.id === sourceId ? " active" : "");
+@@ -57,8 +114,6 @@
+       });
+       list.appendChild(button);
+     });
+-    var empty = document.querySelector(".source-sidebar-empty-text");
+-    if (empty) empty.textContent = "";
+   }
+ 
+   function load() {
+@@ -78,7 +133,7 @@
+     })
+       .then(function (response) { return response.text(); })
+       .then(function (text) { render(text, sourceId); })
+-      .catch(function () { /* WASM will keep trying; fail silently */ });
++      .catch(function () { /* WASM keeps trying; fail silently */ });
+   }
+ 
+   function schedule() {
+--- a/crates/tanoshi-web/static/css/styles.scss
++++ b/crates/tanoshi-web/static/css/styles.scss
+@@ -2270,3 +2270,62 @@
+     backdrop-filter: blur(22px) saturate(160%);
+     -webkit-backdrop-filter: blur(22px) saturate(160%);
+ }
++
++/* Card glass: more transparent and less blurred so the cover backdrop shows
++   through, with a larger always-white title. */
++.manga-cover {
++    backdrop-filter: blur(12px) saturate(150%) !important;
++    -webkit-backdrop-filter: blur(12px) saturate(150%) !important;
++    background: color-mix(in srgb, var(--card-glass-background) 48%, transparent) !important;
++}
++
++.manga-cover-bg {
++    filter: blur(15px) saturate(135%) brightness(0.76) !important;
++    opacity: 0.92;
++}
++
++.manga-cover .title,
++.manga-cover .title span {
++    color: #ffffff !important;
++    font-size: 0.95rem !important;
++    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
++}
++
++.manga-cover .title {
++    min-height: 3.7rem;
++    background: color-mix(in srgb, #ffffff 16%, transparent) !important;
++}
++
++/* Pinned-only toggle at the top of the source sidebar. */
++.source-pinned-toggle {
++    display: flex;
++    align-items: center;
++    gap: 0.45rem;
++    flex: 0 0 auto;
++    padding: 0.35rem 0.4rem 0.5rem;
++    font-size: 0.78rem;
++    color: var(--color);
++    cursor: pointer;
++    user-select: none;
++}
++
++.source-pinned-toggle input {
++    width: 0.95rem;
++    height: 0.95rem;
++    margin: 0;
++    accent-color: var(--primary-color);
++}
++
++/* Align the desktop navigation rail with the source sidebar, leaving a
++   margin below the top bar instead of overlapping it. */
++@media (min-width: 768px) {
++    .source-sidebar {
++        top: calc(env(safe-area-inset-top) + 3rem);
++    }
++}
++
++@media (min-width: 1024px) {
++    .bottombar {
++        top: calc(env(safe-area-inset-top) + 3rem) !important;
++    }
++}

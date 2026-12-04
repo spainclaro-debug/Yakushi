@@ -1,0 +1,86 @@
+--- a/crates/tanoshi-web/src/common/cover.rs
++++ b/crates/tanoshi-web/src/common/cover.rs
+@@ -66,6 +66,10 @@
+             .class("animate__fadeIn")
+             .class_signal("favorite", self.is_favorite.signal())
+             .children(&mut [
++                html!("div", {
++                    .class("manga-cover-bg")
++                    .style("background-image", &format!("url(\"{}\")", self.cover_url))
++                }),
+                 html!("img", {
+                     .attr("src", &self.cover_url)
+                     .attr("loading", "lazy")
+--- a/crates/tanoshi-web/static/css/styles.scss
++++ b/crates/tanoshi-web/static/css/styles.scss
+@@ -2203,3 +2203,70 @@
+         will-change: transform;
+     }
+ }
++
++/* Restored frosted glass: the cover itself is the full-card backdrop, blurred
++   behind a glass foreground and title block. */
++.manga-cover {
++    backdrop-filter: blur(20px) saturate(155%) !important;
++    -webkit-backdrop-filter: blur(20px) saturate(155%) !important;
++    background: color-mix(
++        in srgb,
++        var(--card-glass-background) 72%,
++        transparent
++    );
++}
++
++.manga-cover-bg {
++    position: absolute;
++    inset: -12%;
++    z-index: 0;
++    background-size: cover;
++    background-position: center;
++    filter: blur(24px) saturate(145%) brightness(0.68);
++    transform: scale(1.18);
++    pointer-events: none;
++}
++
++.manga-cover::before {
++    content: "";
++    position: absolute;
++    inset: 0;
++    z-index: 1;
++    pointer-events: none;
++    background: linear-gradient(
++        180deg,
++        rgba(255, 255, 255, 0.08),
++        rgba(255, 255, 255, 0.18) 58%,
++        rgba(255, 255, 255, 0.3)
++    );
++}
++
++body.dark .manga-cover::before {
++    background: linear-gradient(
++        180deg,
++        rgba(0, 0, 0, 0.08),
++        rgba(0, 0, 0, 0.22) 58%,
++        rgba(0, 0, 0, 0.38)
++    );
++}
++
++.manga-cover > img {
++    position: relative;
++    z-index: 2;
++}
++
++.manga-cover .unread-badge {
++    z-index: 4;
++}
++
++.manga-cover .title {
++    position: relative;
++    z-index: 3;
++    background: color-mix(
++        in srgb,
++        var(--card-title-background, rgba(255, 255, 255, 0.2)) 62%,
++        transparent
++    );
++    backdrop-filter: blur(22px) saturate(160%);
++    -webkit-backdrop-filter: blur(22px) saturate(160%);
++}

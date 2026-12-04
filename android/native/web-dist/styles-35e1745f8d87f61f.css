@@ -1893,3 +1893,163 @@ body.themed.dark .manga-cover .title span {
   margin-top: 0.5rem;
   opacity: 0.75;
 }
+
+/* Keep the navigation panel while browsing a catalogue on tablet/desktop. */
+.catalogue-bottom-nav {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .catalogue-bottom-nav {
+    display: block;
+  }
+}
+/* Desktop navigation rail: reserve the full viewport height and pin Settings
+   to the very bottom. */
+@media (min-width: 1024px) {
+  .bottombar {
+    bottom: 0 !important;
+    height: auto !important;
+  }
+  .bottombar > a:last-child {
+    margin-top: auto !important;
+    margin-bottom: 1rem !important;
+  }
+}
+/* Scrolling performance: the per-card backdrop blur is the main source of
+   frame drops with many covers. Glass is kept via translucent backgrounds,
+   borders and shadows; blur stays on smaller panels/modals. */
+.manga-cover {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 250px;
+}
+
+.manga-grid {
+  contain: layout style;
+}
+
+.topbar,
+.bottombar {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.chapter-list .list .list-item {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Let the compositor own card transforms during hover and promotion. */
+@media (hover: hover) {
+  .manga-cover {
+    will-change: transform;
+  }
+}
+/* Restored frosted glass: the cover itself is the full-card backdrop, blurred
+   behind a glass foreground and title block. */
+.manga-cover {
+  backdrop-filter: blur(20px) saturate(155%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(155%) !important;
+  background: color-mix(in srgb, var(--card-glass-background) 72%, transparent);
+}
+
+.manga-cover-bg {
+  position: absolute;
+  inset: -12%;
+  z-index: 0;
+  background-size: cover;
+  background-position: center;
+  filter: blur(24px) saturate(145%) brightness(0.68);
+  transform: scale(1.18);
+  pointer-events: none;
+}
+
+.manga-cover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.18) 58%, rgba(255, 255, 255, 0.3));
+}
+
+body.dark .manga-cover::before {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.22) 58%, rgba(0, 0, 0, 0.38));
+}
+
+.manga-cover > img {
+  position: relative;
+  z-index: 2;
+}
+
+.manga-cover .unread-badge {
+  z-index: 4;
+}
+
+.manga-cover .title {
+  position: relative;
+  z-index: 3;
+  background: color-mix(in srgb, var(--card-title-background, rgba(255, 255, 255, 0.2)) 62%, transparent);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+}
+
+/* Card glass: more transparent and less blurred so the cover backdrop shows
+   through, with a larger always-white title. */
+.manga-cover {
+  backdrop-filter: blur(12px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(150%) !important;
+  background: color-mix(in srgb, var(--card-glass-background) 48%, transparent) !important;
+}
+
+.manga-cover-bg {
+  filter: blur(15px) saturate(135%) brightness(0.76) !important;
+  opacity: 0.92;
+}
+
+.manga-cover .title,
+.manga-cover .title span {
+  color: #ffffff !important;
+  font-size: 0.95rem !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.manga-cover .title {
+  min-height: 3.7rem;
+  background: color-mix(in srgb, #ffffff 16%, transparent) !important;
+}
+
+/* Pinned-only toggle at the top of the source sidebar. */
+.source-pinned-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 0 0 auto;
+  padding: 0.35rem 0.4rem 0.5rem;
+  font-size: 0.78rem;
+  color: var(--color);
+  cursor: pointer;
+  user-select: none;
+}
+
+.source-pinned-toggle input {
+  width: 0.95rem;
+  height: 0.95rem;
+  margin: 0;
+  accent-color: var(--primary-color);
+}
+
+/* Align the desktop navigation rail with the source sidebar, leaving a
+   margin below the top bar instead of overlapping it. */
+@media (min-width: 768px) {
+  .source-sidebar {
+    top: calc(env(safe-area-inset-top) + 3rem);
+  }
+}
+@media (min-width: 1024px) {
+  .bottombar {
+    top: calc(env(safe-area-inset-top) + 3rem) !important;
+  }
+}
