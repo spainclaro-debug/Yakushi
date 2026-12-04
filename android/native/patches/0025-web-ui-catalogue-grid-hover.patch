@@ -1,0 +1,44 @@
+--- a/crates/tanoshi-web/static/css/styles.scss
++++ b/crates/tanoshi-web/static/css/styles.scss
+@@ -2093,3 +2093,41 @@
+ .catalogue-content.migrating {
+     margin-left: 0 !important;
+ }
++
++/* Catalogue-only density: one fewer column than the library at desktop
++   breakpoints, so source browsing is less crowded. Library keeps the 8-up
++   grid from the shared .manga-grid rules. */
++@media (min-width: 1280px) {
++    .catalogue-page .manga-grid {
++        grid-template-columns: repeat(7, minmax(0, 1fr));
++    }
++}
++
++@media (min-width: 1480px) {
++    .catalogue-page .manga-grid {
++        grid-template-columns: repeat(9, minmax(0, 1fr));
++    }
++}
++
++@media (min-width: 1680px) {
++    .catalogue-page .manga-grid {
++        grid-template-columns: repeat(11, minmax(0, 1fr));
++    }
++}
++
++/* Mouse-only card growth: catalogue and library cards lift and scale slightly
++   without changing the grid's layout. */
++@media (hover: hover) {
++    .manga-cover {
++        transform-origin: center center;
++        will-change: transform;
++    }
++
++    .manga-cover:hover {
++        z-index: 2;
++        transform: translateY(-4px) scale(1.035);
++        box-shadow: 0 34px 70px rgba(20, 28, 45, 0.36),
++            0 14px 30px rgba(20, 28, 45, 0.24),
++            inset 0 1px 0 rgba(255, 255, 255, 0.7);
++    }
++}

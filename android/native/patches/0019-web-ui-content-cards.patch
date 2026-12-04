@@ -1,0 +1,180 @@
+--- a/crates/tanoshi-web/static/css/styles.scss
++++ b/crates/tanoshi-web/static/css/styles.scss
+@@ -1295,3 +1295,177 @@
+         z-index: 400 !important;
+     }
+ }
++
++/* ==========================================================================
++   Content-card manga grid (beta look)
++   Rounded glass card: media container on top, separate title block below.
++   Used by the library and catalogue grids (Cover::render and migration grid).
++   ========================================================================== */
++:root {
++    --card-glass-background: rgba(255, 255, 255, 0.78);
++    --card-glass-border: rgba(255, 255, 255, 0.62);
++    --card-glass-shadow: 0 14px 30px rgba(20, 28, 45, 0.16),
++        inset 0 1px 0 rgba(255, 255, 255, 0.55);
++    --card-title-background: linear-gradient(
++        180deg,
++        rgba(255, 255, 255, 0.32),
++        rgba(255, 255, 255, 0.08)
++    );
++    --card-title-color: var(--color);
++}
++
++body.dark {
++    --card-glass-background: rgba(24, 27, 34, 0.82);
++    --card-glass-border: rgba(255, 255, 255, 0.12);
++    --card-glass-shadow: 0 14px 30px rgba(0, 0, 0, 0.45),
++        inset 0 1px 0 rgba(255, 255, 255, 0.08);
++    --card-title-background: linear-gradient(
++        180deg,
++        rgba(255, 255, 255, 0.07),
++        rgba(255, 255, 255, 0.02)
++    );
++}
++
++body.themed {
++    --card-glass-background: color-mix(
++        in srgb,
++        var(--background-color-100) 80%,
++        transparent
++    );
++    --card-glass-border: color-mix(
++        in srgb,
++        var(--accent-color, var(--primary-color)) 32%,
++        rgba(255, 255, 255, 0.45)
++    );
++    --card-title-background: linear-gradient(
++        180deg,
++        color-mix(in srgb, var(--background-color-100) 42%, transparent),
++        transparent
++    );
++}
++
++body.themed.dark {
++    --card-glass-background: color-mix(
++        in srgb,
++        var(--background-color-100) 86%,
++        transparent
++    );
++    --card-glass-border: color-mix(
++        in srgb,
++        var(--accent-color, var(--primary-color)) 28%,
++        rgba(255, 255, 255, 0.1)
++    );
++}
++
++.manga-grid {
++    gap: 0.85rem;
++}
++
++.manga-cover {
++    display: flex;
++    flex-direction: column;
++    height: 100%;
++    padding-bottom: 0;
++    overflow: hidden;
++    isolation: isolate;
++    border-radius: 1rem;
++    background: var(--card-glass-background);
++    border: 1px solid var(--card-glass-border);
++    box-shadow: var(--card-glass-shadow);
++    backdrop-filter: blur(18px) saturate(140%);
++    -webkit-backdrop-filter: blur(18px) saturate(140%);
++    transition: transform 160ms ease, box-shadow 160ms ease,
++        border-color 160ms ease;
++}
++
++@media (hover: hover) {
++    .manga-cover:hover {
++        transform: translateY(-4px);
++        border-color: color-mix(
++            in srgb,
++            var(--primary-color) 45%,
++            var(--card-glass-border)
++        );
++        box-shadow: 0 20px 38px rgba(20, 28, 45, 0.22),
++            inset 0 1px 0 rgba(255, 255, 255, 0.6);
++    }
++}
++
++/* Top section: the media container. Fixed 2:3 ratio keeps rows even and
++   lets the title block sit below the image instead of over it. */
++.manga-cover > img {
++    position: relative;
++    display: block;
++    width: 100%;
++    height: auto;
++    aspect-ratio: 2 / 3;
++    object-fit: cover;
++    border-radius: 0;
++    background-color: var(--manga-cover-background-color);
++}
++
++.manga-cover .unread-badge {
++    top: 0.5rem;
++    right: 0.5rem;
++    margin: 0;
++    min-width: 1.4rem;
++    padding: 0.2rem 0.4rem;
++    border-radius: 999px;
++    backdrop-filter: blur(8px);
++    -webkit-backdrop-filter: blur(8px);
++    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
++}
++
++/* Bottom section: the title block, visually separate from the media. */
++.manga-cover .title {
++    position: relative;
++    bottom: auto;
++    width: auto;
++    flex: 1 0 auto;
++    min-height: 3.35rem;
++    display: flex;
++    align-items: flex-start;
++    padding: 0.55rem 0.72rem 0.68rem;
++    background: var(--card-title-background);
++    border-top: 1px solid var(--card-glass-border);
++    border-radius: 0;
++    color: var(--card-title-color);
++    font-size: 0.82rem;
++    font-weight: 600;
++    line-height: 1.25;
++    letter-spacing: 0.005em;
++    white-space: normal;
++    overflow: hidden;
++    text-overflow: initial;
++}
++
++.manga-cover .title span {
++    display: -webkit-box;
++    -webkit-box-orient: vertical;
++    -webkit-line-clamp: 2;
++    overflow: hidden;
++    margin: 0;
++    text-overflow: ellipsis;
++}
++
++body.themed .manga-cover .title {
++    color: var(--theme-title-light);
++}
++
++body.themed.dark .manga-cover .title {
++    color: var(--theme-title-dark);
++}
++
++.manga-cover.favorite {
++    filter: none;
++}
++
++.manga-cover.favorite > img {
++    filter: brightness(55%);
++}
++
++/* Keep the rounded media corners clean where the title block meets the image. */
++.manga-cover > img + .title {
++    border-bottom-left-radius: 1rem;
++    border-bottom-right-radius: 1rem;
++}

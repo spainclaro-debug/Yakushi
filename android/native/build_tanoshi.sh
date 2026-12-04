@@ -133,6 +133,22 @@ apply_patch "$HERE/patches/0015-web-ui-continuous-read-status.patch"
 apply_patch "$HERE/patches/0017-web-ui-manga-topbar-title.patch"
 # Web UI: gapless double pages and higher category/migrate modals.
 apply_patch "$HERE/patches/0018-web-ui-double-gap-modals.patch"
+# Web UI: rounded glass content-card manga grid (beta look).
+apply_patch "$HERE/patches/0019-web-ui-content-cards.patch"
+# Web UI: glass manga detail panel/buttons, media border, frosted unread badge.
+apply_patch "$HERE/patches/0020-web-ui-detail-glass.patch"
+# Web UI: whole-UI frosted glass theme (shell, tabs, chapter cards, panels).
+apply_patch "$HERE/patches/0021-web-ui-global-glass.patch"
+# Web UI: desktop source sidebar, fixed library tabs, downloaded-only chapter icon.
+apply_patch "$HERE/patches/0022-web-ui-source-sidebar.patch"
+# Web UI: wider glass sidebar, dark card titles, clean top-bar text.
+apply_patch "$HERE/patches/0023-web-ui-glass-polish.patch"
+# Web UI: flush source sidebar, transparent top-bar labels, hide on migration.
+apply_patch "$HERE/patches/0024-web-ui-flush-sidebar.patch"
+# Web UI: 7-up catalogue grid and mouse hover growth on manga cards.
+apply_patch "$HERE/patches/0025-web-ui-catalogue-grid-hover.patch"
+# Web UI: transparent spinner and GitHub release version in settings.
+apply_patch "$HERE/patches/0026-web-ui-spinner-release-version.patch"
 say "applying Android app patches"
 apply_patch "$HERE/patches/0001-android-app.patch"
 # The extension loader is a new source file; `git diff` cannot carry it, so the

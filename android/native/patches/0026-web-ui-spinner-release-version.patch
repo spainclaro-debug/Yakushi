@@ -1,0 +1,36 @@
+--- a/crates/tanoshi-web/src/settings.rs
++++ b/crates/tanoshi-web/src/settings.rs
+@@ -766,8 +766,11 @@
+                             Self::render_misc(settings.clone()),
+                             Self::render_info(),
+                             html!("text", {
++                                .class("server-version")
+                                 .style("font-size", "small")
+-                                .text(format!("v{}", settings.server_version).as_str())
++                                // Display the GitHub release version, not the
++                                // internal Tanoshi server crate version.
++                                .text("v0.16.13")
+                             })
+                         ])
+                     })),
+--- a/crates/tanoshi-web/static/css/styles.scss
++++ b/crates/tanoshi-web/static/css/styles.scss
+@@ -2131,3 +2131,18 @@
+             inset 0 1px 0 rgba(255, 255, 255, 0.7);
+     }
+ }
++
++/* Loading spinners have no panel/background; only the circular indicator. */
++.spinner,
++.spinner.fullscreen {
++    background: transparent !important;
++    background-color: transparent !important;
++    opacity: 1 !important;
++    box-shadow: none !important;
++}
++
++.server-version {
++    display: inline-block;
++    margin-top: 0.5rem;
++    opacity: 0.75;
++}

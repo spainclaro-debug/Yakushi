@@ -1,0 +1,522 @@
+--- a/crates/tanoshi-web/src/catalogue.rs
++++ b/crates/tanoshi-web/src/catalogue.rs
+@@ -1,13 +1,13 @@
+ use std::{cell::RefCell, rc::Rc};
+ 
+ use crate::{
+-    common::{snackbar, Cover, InputList, Spinner},
++    common::{snackbar, Cover, InputList, Route, Spinner},
+     migration,
+     query,
+     utils::{history, local_storage, window, AsyncLoader},
+ };
+ use dominator::{clone, events, html, routing, svg, with_node, Dom, EventOptions};
+-use futures_signals::signal::{Mutable, Signal, SignalExt};
++use futures_signals::{map_ref, signal::{Mutable, Signal, SignalExt}};
+ use futures_signals::signal_vec::{MutableVec, SignalVecExt};
+ use serde::{Deserialize, Serialize};
+ use gloo_timers::callback::Timeout;
+@@ -16,6 +16,7 @@
+ use web_sys::{HtmlInputElement, IntersectionObserver, IntersectionObserverEntry};
+ 
+ pub const STORAGE_KEY: &str = "catalogue";
++const SIDEBAR_SOURCES_KEY: &str = "catalogue_sidebar_sources";
+ 
+ macro_rules! map_data_to_cover {
+     ($data:ident, $catalogue:ident, $field:tt) => {
+@@ -46,6 +47,13 @@
+     };
+ }
+ 
++#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
++struct InstalledSource {
++    id: i64,
++    name: String,
++    icon: String,
++}
++
+ #[derive(Deserialize, Serialize)]
+ #[serde(default)]
+ pub struct Catalogue {
+@@ -74,6 +82,14 @@
+     scroll_observer_callback: RefCell<Option<Closure<dyn FnMut(js_sys::Array, IntersectionObserver)>>>,
+     #[serde(skip)]
+     scroll_sentinel: RefCell<Option<web_sys::HtmlElement>>,
++    #[serde(skip)]
++    sources: MutableVec<InstalledSource>,
++    #[serde(skip)]
++    sources_loaded: Mutable<bool>,
++    #[serde(skip)]
++    source_loader: AsyncLoader,
++    #[serde(skip)]
++    source_retries: Mutable<i64>,
+ }
+ 
+ impl Default for Catalogue {
+@@ -96,6 +112,10 @@
+             scroll_observer: RefCell::new(None),
+             scroll_observer_callback: RefCell::new(None),
+             scroll_sentinel: RefCell::new(None),
++            sources: MutableVec::new(),
++            sources_loaded: Mutable::new(false),
++            source_loader: AsyncLoader::new(),
++            source_retries: Mutable::new(0),
+         }
+     }
+ }
+@@ -136,6 +156,14 @@
+ 
+         catalogue.source_id = source_id;
+ 
++        // The source sidebar must survive route changes and transient GraphQL
++        // failures: hydrate it from the last successful source list.
++        if let Ok(Some(raw)) = local_storage().get_item(SIDEBAR_SOURCES_KEY) {
++            if let Ok(cached) = serde_json::from_str::<Vec<InstalledSource>>(&raw) {
++                catalogue.sources.lock_mut().replace_cloned(cached);
++            }
++        }
++
+         let rc = Rc::new(catalogue);
+         rc.migration_state.set(ms);
+         rc
+@@ -145,6 +173,114 @@
+         serde_json::to_string(self).unwrap_throw()
+     }
+ 
++    fn fetch_sidebar_sources(catalogue: Rc<Self>) {
++        if catalogue.sources_loaded.get() && !catalogue.sources.lock_ref().is_empty() {
++            return;
++        }
++        catalogue.sources_loaded.set(true);
++        catalogue.source_loader.load(clone!(catalogue => async move {
++            match query::fetch_sources().await {
++                Ok(sources) => {
++                    let sources: Vec<InstalledSource> = sources
++                        .iter()
++                        .map(|source| InstalledSource {
++                            id: source.id,
++                            name: source.name.clone(),
++                            icon: source.icon.clone(),
++                        })
++                        .collect();
++                    catalogue.sources.lock_mut().replace_cloned(sources.clone());
++                    if let Ok(raw) = serde_json::to_string(&sources) {
++                        let _ = local_storage().set_item(SIDEBAR_SOURCES_KEY, &raw);
++                    }
++                }
++                Err(error) => {
++                    // Allow a later render/retry instead of leaving the sidebar
++                    // permanently empty if the first query raced server startup.
++                    catalogue.sources_loaded.set(false);
++                    snackbar::show(format!("Fetch installed sources failed: {error}"));
++                    let retries = catalogue.source_retries.get();
++                    if retries < 3 {
++                        catalogue.source_retries.set(retries + 1);
++                        let weak = Rc::downgrade(&catalogue);
++                        gloo_timers::callback::Timeout::new(1500, move || {
++                            if let Some(catalogue) = weak.upgrade() {
++                                Self::fetch_sidebar_sources(catalogue);
++                            }
++                        })
++                        .forget();
++                    }
++                }
++            }
++        }));
++    }
++
++    fn render_source_sidebar(catalogue: Rc<Self>) -> Dom {
++        // Some route transitions recreate the Dom without re-running new();
++        // hydrate the cached list here as well so the sidebar is never blank.
++        if catalogue.sources.lock_ref().is_empty() {
++            if let Ok(Some(raw)) = local_storage().get_item(SIDEBAR_SOURCES_KEY) {
++                if let Ok(cached) = serde_json::from_str::<Vec<InstalledSource>>(&raw) {
++                    catalogue.sources.lock_mut().replace_cloned(cached);
++                }
++            }
++        }
++        html!("aside", {
++            .class("source-sidebar")
++            .future(clone!(catalogue => async move {
++                // Run after the sidebar is mounted: guarantees the installed
++                // source query also fires on SPA route transitions where the
++                // render-time loader can be skipped.
++                gloo_timers::future::TimeoutFuture::new(250).await;
++                catalogue.sources_loaded.set(false);
++                Self::fetch_sidebar_sources(catalogue);
++            }))
++            .children(&mut [
++                html!("div", {
++                    .class("source-sidebar-title")
++                    .text("Sources")
++                }),
++                html!("div", {
++                    .class("source-sidebar-list")
++                    .children_signal_vec(catalogue.sources.signal_vec_cloned().map(clone!(catalogue => move |source| {
++                        let active = source.id == catalogue.source_id;
++                        let target = Route::Catalogue {
++                            id: source.id,
++                            latest: catalogue.latest.get(),
++                            query: None,
++                        };
++                        html!("button", {
++                            .class(if active { "source-sidebar-item active" } else { "source-sidebar-item" })
++                            .attr("title", &source.name)
++                            .child(html!("span", { .text(&source.name) }))
++                            .event(clone!(target => move |_: events::Click| {
++                                let url = target.url();
++                                if let Some(window) = web_sys::window() {
++                                    let _ = window.location().set_href(&url);
++                                }
++                            }))
++                        })
++                    })))
++                }),
++                html!("div", {
++                    .class("source-sidebar-empty")
++                    .child_signal(map_ref! {
++                        let sources = catalogue.sources.signal_vec_cloned().to_signal_cloned(),
++                        let loading = catalogue.source_loader.is_loading() =>
++                        if sources.is_empty() {
++                            Some(if *loading { "Loading sources…" } else { "No installed sources" })
++                        } else {
++                            None
++                        }
++                    }.map(|message| message.map(|text| html!("span", {
++                        .class("source-sidebar-empty-text")
++                        .text(text)
++                    }))))
++                })
++            ])
++        })
++    }
++
+     pub fn fetch_source_filters(catalogue: Rc<Self>) {
+         catalogue.spinner.set_active(true);
+         catalogue.loader.load(clone!(catalogue => async move {
+@@ -603,8 +739,10 @@
+         if self.cover_list.lock_ref().is_empty() {
+             Self::fetch_mangas(self.clone());
+         }
++        Self::fetch_sidebar_sources(self.clone());
+ 
+         html!("div", {
++            .class("catalogue-page")
+             .future(self.keyword.signal_cloned().for_each({
+                 let catalogue = self.clone();
+                 move |_| {
+@@ -663,7 +801,16 @@
+                 }
+             }))
+             .children(&mut [
+-                Self::render_main(self.clone()),
++                html!("div", {
++                    .class("catalogue-layout")
++                    .children(&mut [
++                        Self::render_source_sidebar(self.clone()),
++                        html!("div", {
++                            .class("catalogue-content")
++                            .child(Self::render_main(self.clone()))
++                        })
++                    ])
++                }),
+                 Self::render_migration_confirm_modal(self.clone()),
+                 InputList::render(self.input_list_modal.clone(), {
+                     let catalogue = self.clone();
+--- a/crates/tanoshi-web/src/manga.rs
++++ b/crates/tanoshi-web/src/manga.rs
+@@ -1087,33 +1087,6 @@
+                             manga.timeout.set(None);
+                         }))
+                         .children(&mut [
+-                            html!("button", {
+-                                .attr("title", "Download chapter")
+-                                .style("background-color", "transparent")
+-                                .style("border", "none")
+-                                .style("padding", "0.25rem")
+-                                .style("align-self", "center")
+-                                .style("cursor", "pointer")
+-                                .children(&mut [
+-                                    svg!("svg", {
+-                                        .attr("xmlns", "http://www.w3.org/2000/svg")
+-                                        .attr("fill", "currentColor")
+-                                        .attr("viewBox", "0 0 20 20")
+-                                        .class("icon-sm")
+-                                        .children(&mut [
+-                                            svg!("path", {
+-                                                .attr("fill-rule", "evenodd")
+-                                                .attr("d", "M2 9.5A3.5 3.5 0 005.5 13H9v2.586l-1.293-1.293a1 1 0 00-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 15.586V13h2.5a4.5 4.5 0 10-.616-8.958 4.002 4.002 0 10-7.753 1.977A3.5 3.5 0 002 9.5zm9 3.5H9V8a1 1 0 012 0v5z")
+-                                                .attr("clip-rule", "evenodd")
+-                                            })
+-                                        ])
+-                                    }),
+-                                ])
+-                                .event(clone!(manga, chapter => move |e: events::Click| {
+-                                    e.stop_propagation();
+-                                    Self::download_chapter(manga.clone(), chapter.id);
+-                                }))
+-                            }),
+                             html!("div", {
+                                 .style("display", "inline-flex")
+                                 .style("padding", "0.5rem")
+--- a/crates/tanoshi-web/static/css/styles.scss
++++ b/crates/tanoshi-web/static/css/styles.scss
+@@ -1893,3 +1893,138 @@
+     backdrop-filter: none !important;
+     -webkit-backdrop-filter: none !important;
+ }
++
++/* Desktop/tablet source switcher beside the catalogue grid. Hidden on phones. */
++.source-sidebar {
++    display: none;
++}
++
++@media (min-width: 768px) {
++    .catalogue-content {
++        margin-left: 11.5rem;
++    }
++
++    .source-sidebar {
++        display: flex;
++        flex-direction: column;
++        gap: 0.45rem;
++        position: fixed;
++        top: calc(env(safe-area-inset-top) + 2.75rem);
++        bottom: calc(env(safe-area-inset-bottom) + 3.25rem);
++        left: 0.5rem;
++        width: 10.5rem;
++        box-sizing: border-box;
++        z-index: 20;
++        padding: 0.65rem;
++        overflow: hidden;
++        border-radius: 1.1rem;
++        border: 1px solid var(--ui-glass-border);
++        background-color: var(--ui-glass-bg-strong);
++        box-shadow: var(--ui-glass-shadow);
++        backdrop-filter: var(--ui-glass-blur);
++        -webkit-backdrop-filter: var(--ui-glass-blur);
++    }
++
++    .source-sidebar-title {
++        flex: 0 0 auto;
++        padding: 0.2rem 0.4rem 0.4rem;
++        font-weight: 700;
++        font-size: 0.95rem;
++        color: var(--color);
++        opacity: 0.9;
++    }
++
++    .source-sidebar-list {
++        display: flex;
++        flex: 1 1 auto;
++        min-height: 0;
++        flex-direction: column;
++        gap: 0.35rem;
++        overflow-y: auto;
++        padding-right: 0.1rem;
++    }
++
++    .source-sidebar-empty {
++        flex: 0 0 auto;
++        padding: 0.4rem;
++        text-align: center;
++    }
++
++    .source-sidebar-empty-text {
++        display: block;
++        padding: 0.5rem 0.25rem;
++        font-size: 0.78rem;
++        opacity: 0.75;
++        color: var(--color);
++    }
++
++    .source-sidebar-item {
++        flex: 0 0 auto;
++        width: 100%;
++        padding: 0.55rem 0.65rem;
++        border: 1px solid transparent;
++        border-radius: 0.8rem;
++        background-color: transparent;
++        color: var(--color);
++        text-align: left;
++        font-size: 0.86rem;
++        line-height: 1.2;
++        white-space: nowrap;
++        overflow: hidden;
++        text-overflow: ellipsis;
++        cursor: pointer;
++        transition: background-color 150ms ease, border-color 150ms ease,
++            transform 150ms ease;
++    }
++
++    .source-sidebar-item:hover {
++        background-color: color-mix(
++            in srgb,
++            var(--primary-color) 14%,
++            var(--ui-glass-bg)
++        );
++        border-color: var(--ui-glass-border);
++        transform: translateX(2px);
++    }
++
++    .source-sidebar-item.active {
++        background-color: color-mix(
++            in srgb,
++            var(--primary-color) 24%,
++            var(--ui-glass-bg)
++        );
++        border-color: color-mix(
++            in srgb,
++            var(--primary-color) 45%,
++            var(--ui-glass-border)
++        );
++        color: var(--primary-color);
++        font-weight: 700;
++    }
++}
++
++@media (min-width: 1024px) {
++    .catalogue-content {
++        margin-left: 16rem;
++    }
++
++    .source-sidebar {
++        left: 5.25rem;
++    }
++}
++
++/* Keep the floating library tabs clear of the desktop navigation rail. */
++@media (min-width: 768px) {
++    .library-tabs {
++        margin-left: 0.75rem;
++        margin-right: 0.5rem;
++    }
++}
++
++@media (min-width: 1024px) {
++    .library-tabs {
++        margin-left: 5.75rem;
++        margin-right: 0.75rem;
++        padding-left: 0;
++    }
++}
+--- a/crates/tanoshi-web/index.html
++++ b/crates/tanoshi-web/index.html
+@@ -10,6 +10,7 @@
+     <link data-trunk rel="copy-file" href="static/manifest.webmanifest">
+     <link data-trunk rel="copy-file" href="static/css/animate.min.css">
+     <link data-trunk rel="copy-file" href="static/js/sw.js">
++    <link data-trunk rel="copy-file" href="static/js/source_sidebar.js">
+     <link data-trunk rel="copy-dir" href="static/icons">
+     <link data-trunk rel="copy-dir" href="static/images">
+     <link data-trunk rel="scss" href="static/css/styles.scss" />
+@@ -30,6 +31,7 @@
+     <noscript>
+         <p>Enable javascript to use <a href="https://github.com/luigi311/tanoshi">tanoshi</a></p>
+     </noscript>
++    <script src="/source_sidebar.js" defer></script>
+     <script>
+         if ('serviceWorker' in navigator) {
+             navigator.serviceWorker.register('/sw.js');
+--- a/crates/tanoshi-web/static/js/source_sidebar.js
++++ b/crates/tanoshi-web/static/js/source_sidebar.js
+@@ -0,0 +1,99 @@
++/*
++ * Source sidebar fallback.
++ *
++ * The WASM frontend owns the sidebar, but on some SPA transitions its installed
++ * source query can be skipped. This small progressive-enhancement script fills
++ * the same DOM from the same GraphQL endpoint. Source ids can exceed
++ * Number.MAX_SAFE_INTEGER, so ids are extracted from the raw JSON text instead
++ * of JSON.parse.
++ */
++(function () {
++  "use strict";
++
++  var QUERY = "query FetchSources { installedSources(checkUpdate: false) { id name version icon } }";
++  var observer = null;
++
++  function authToken() {
++    var raw = "";
++    try { raw = localStorage.getItem("token") || ""; } catch (_) { return ""; }
++    if (!raw) return "";
++    try {
++      var parsed = JSON.parse(raw);
++      if (typeof parsed === "string") return parsed;
++    } catch (_) {}
++    return raw.replace(/^"|"$/g, "");
++  }
++
++  function currentSourceId() {
++    var match = location.pathname.match(/^\/catalogue\/(\d+)/);
++    return match ? match[1] : "";
++  }
++
++  function render(rawJson, sourceId) {
++    var list = document.querySelector(".source-sidebar-list");
++    if (!list) return;
++    if (list.dataset.jsSourceId === sourceId && list.children.length) return;
++
++    var entries = [];
++    var re = /"id":(\d+),"name":("(?:\\.|[^"\\])*")/g;
++    var match;
++    while ((match = re.exec(rawJson)) !== null) {
++      var name;
++      try { name = JSON.parse(match[2]); } catch (_) { continue; }
++      entries.push({ id: match[1], name: name });
++    }
++    if (!entries.length) return;
++
++    list.dataset.jsSourceId = sourceId;
++    list.textContent = "";
++    entries.forEach(function (source) {
++      var button = document.createElement("button");
++      button.className = "source-sidebar-item" + (source.id === sourceId ? " active" : "");
++      button.title = source.name;
++      button.type = "button";
++      button.textContent = source.name;
++      button.addEventListener("click", function () {
++        window.location.href = "/catalogue/" + source.id;
++      });
++      list.appendChild(button);
++    });
++    var empty = document.querySelector(".source-sidebar-empty-text");
++    if (empty) empty.textContent = "";
++  }
++
++  function load() {
++    var sidebar = document.querySelector(".source-sidebar");
++    if (!sidebar) return;
++    var sourceId = currentSourceId();
++    if (!sourceId) return;
++    var token = authToken();
++    if (!token) return;
++    fetch("/graphql", {
++      method: "POST",
++      headers: {
++        "Content-Type": "application/json",
++        "Authorization": "Bearer " + token
++      },
++      body: JSON.stringify({ query: QUERY })
++    })
++      .then(function (response) { return response.text(); })
++      .then(function (text) { render(text, sourceId); })
++      .catch(function () { /* WASM will keep trying; fail silently */ });
++  }
++
++  function schedule() {
++    if (observer) return;
++    observer = new MutationObserver(function () {
++      if (document.querySelector(".source-sidebar-list")) load();
++    });
++    observer.observe(document.documentElement, { childList: true, subtree: true });
++  }
++
++  if (document.readyState === "loading") {
++    document.addEventListener("DOMContentLoaded", function () { schedule(); load(); });
++  } else {
++    schedule(); load();
++  }
++  window.addEventListener("popstate", load);
++  setInterval(load, 2000);
++})();

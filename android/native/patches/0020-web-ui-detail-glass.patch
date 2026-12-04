@@ -1,0 +1,162 @@
+--- a/crates/tanoshi-web/src/manga.rs
++++ b/crates/tanoshi-web/src/manga.rs
+@@ -797,8 +797,7 @@
+                     .style("margin-top", "0.5rem")
+                     .style("margin-bottom", "0.5rem")
+                     .style("align-items", "center")
+-                    .style_important_signal("background-color", manga.is_favorite.signal().map(|x| x.then_some("var(--primary-color)")))
+-                    .style_important_signal("color", manga.is_favorite.signal().map(|x| x.then_some("white")))
++                    .class_signal("active", manga.is_favorite.signal())
+                     .children(&mut [
+                         svg!("svg", {
+                             .attr("xmlns", "http://www.w3.org/2000/svg")
+--- a/crates/tanoshi-web/static/css/styles.scss
++++ b/crates/tanoshi-web/static/css/styles.scss
+@@ -1304,8 +1304,9 @@
+ :root {
+     --card-glass-background: rgba(255, 255, 255, 0.78);
+     --card-glass-border: rgba(255, 255, 255, 0.62);
+-    --card-glass-shadow: 0 14px 30px rgba(20, 28, 45, 0.16),
+-        inset 0 1px 0 rgba(255, 255, 255, 0.55);
++    --card-glass-shadow: 0 24px 50px rgba(20, 28, 45, 0.26),
++        0 8px 18px rgba(20, 28, 45, 0.18),
++        inset 0 1px 0 rgba(255, 255, 255, 0.65);
+     --card-title-background: linear-gradient(
+         180deg,
+         rgba(255, 255, 255, 0.32),
+@@ -1317,8 +1318,9 @@
+ body.dark {
+     --card-glass-background: rgba(24, 27, 34, 0.82);
+     --card-glass-border: rgba(255, 255, 255, 0.12);
+-    --card-glass-shadow: 0 14px 30px rgba(0, 0, 0, 0.45),
+-        inset 0 1px 0 rgba(255, 255, 255, 0.08);
++    --card-glass-shadow: 0 26px 55px rgba(0, 0, 0, 0.6),
++        0 10px 22px rgba(0, 0, 0, 0.4),
++        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+     --card-title-background: linear-gradient(
+         180deg,
+         rgba(255, 255, 255, 0.07),
+@@ -1386,8 +1388,9 @@
+             var(--primary-color) 45%,
+             var(--card-glass-border)
+         );
+-        box-shadow: 0 20px 38px rgba(20, 28, 45, 0.22),
+-            inset 0 1px 0 rgba(255, 255, 255, 0.6);
++        box-shadow: 0 32px 66px rgba(20, 28, 45, 0.34),
++            0 12px 26px rgba(20, 28, 45, 0.22),
++            inset 0 1px 0 rgba(255, 255, 255, 0.7);
+     }
+ }
+ 
+@@ -1400,7 +1403,9 @@
+     height: auto;
+     aspect-ratio: 2 / 3;
+     object-fit: cover;
+-    border-radius: 0;
++    border: 1px solid var(--card-glass-border);
++    border-bottom: none;
++    border-radius: 1rem 1rem 0 0;
+     background-color: var(--manga-cover-background-color);
+ }
+ 
+@@ -1408,12 +1413,23 @@
+     top: 0.5rem;
+     right: 0.5rem;
+     margin: 0;
+-    min-width: 1.4rem;
+-    padding: 0.2rem 0.4rem;
++    min-width: 1.45rem;
++    padding: 0.22rem 0.45rem;
++    border: 1px solid rgba(255, 255, 255, 0.55);
+     border-radius: 999px;
+-    backdrop-filter: blur(8px);
+-    -webkit-backdrop-filter: blur(8px);
+-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
++    background: rgba(255, 255, 255, 0.2) !important;
++    color: #fff !important;
++    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
++    backdrop-filter: blur(14px) saturate(180%);
++    -webkit-backdrop-filter: blur(14px) saturate(180%);
++    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32),
++        inset 0 1px 0 rgba(255, 255, 255, 0.55);
++}
++
++body.themed .manga-cover .unread-badge {
++    background: rgba(255, 255, 255, 0.2) !important;
++    color: #fff !important;
++    border-color: rgba(255, 255, 255, 0.55);
+ }
+ 
+ /* Bottom section: the title block, visually separate from the media. */
+@@ -1469,3 +1485,71 @@
+     border-bottom-left-radius: 1rem;
+     border-bottom-right-radius: 1rem;
+ }
++
++/* ==========================================================================
++   Manga detail: frosted glass info panel and action buttons (beta look)
++   ========================================================================== */
++.manga-detail-header {
++    margin: 0.5rem !important;
++    padding: 0.8rem;
++    border-radius: 1.25rem;
++    background: var(--card-glass-background);
++    border: 1px solid var(--card-glass-border);
++    box-shadow: var(--card-glass-shadow);
++    backdrop-filter: blur(20px) saturate(150%);
++    -webkit-backdrop-filter: blur(20px) saturate(150%);
++}
++
++.manga-detail-header > div:first-child {
++    gap: 0.75rem;
++}
++
++.manga-detail-header img {
++    border-radius: 0.9rem !important;
++    border: 1px solid var(--card-glass-border);
++    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
++}
++
++.manga-detail-header [style*="font-size: larger"] {
++    color: var(--color);
++    line-height: 1.25;
++}
++
++.action-button {
++    border-radius: 0.85rem !important;
++    border: 1px solid var(--card-glass-border) !important;
++    background: var(--card-glass-background) !important;
++    color: var(--color) !important;
++    box-shadow: 0 10px 24px rgba(20, 28, 45, 0.2),
++        inset 0 1px 0 rgba(255, 255, 255, 0.5);
++    backdrop-filter: blur(16px) saturate(150%);
++    -webkit-backdrop-filter: blur(16px) saturate(150%);
++    transition: transform 150ms ease, box-shadow 150ms ease;
++}
++
++body.themed .action-button {
++    color: var(--theme-text-light) !important;
++}
++
++body.themed.dark .action-button {
++    color: var(--theme-text-dark) !important;
++    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45),
++        inset 0 1px 0 rgba(255, 255, 255, 0.1);
++}
++
++.action-button.active {
++    background: color-mix(
++        in srgb,
++        var(--primary-color) 82%,
++        transparent
++    ) !important;
++    color: #fff !important;
++}
++
++@media (hover: hover) {
++    .action-button:hover {
++        transform: translateY(-2px);
++        box-shadow: 0 16px 32px rgba(20, 28, 45, 0.28),
++            inset 0 1px 0 rgba(255, 255, 255, 0.6);
++    }
++}

@@ -1,0 +1,61 @@
+--- a/crates/tanoshi-web/static/css/styles.scss
++++ b/crates/tanoshi-web/static/css/styles.scss
+@@ -1901,7 +1901,7 @@
+ 
+ @media (min-width: 768px) {
+     .catalogue-content {
+-        margin-left: 11.5rem;
++        margin-left: 15rem;
+     }
+ 
+     .source-sidebar {
+@@ -1912,7 +1912,7 @@
+         top: calc(env(safe-area-inset-top) + 2.75rem);
+         bottom: calc(env(safe-area-inset-bottom) + 3.25rem);
+         left: 0.5rem;
+-        width: 10.5rem;
++        width: 14rem;
+         box-sizing: border-box;
+         z-index: 20;
+         padding: 0.65rem;
+@@ -2005,11 +2005,12 @@
+ 
+ @media (min-width: 1024px) {
+     .catalogue-content {
+-        margin-left: 16rem;
++        margin-left: 18rem;
+     }
+ 
+     .source-sidebar {
+-        left: 5.25rem;
++        left: 5rem;
++        width: 12.5rem;
+     }
+ }
+ 
+@@ -2028,3 +2029,25 @@
+         padding-left: 0;
+     }
+ }
++
++/* Card titles must stay readable on the dark glass title block. */
++body.dark .manga-cover .title,
++body.dark .manga-cover .title span,
++body.themed.dark .manga-cover .title,
++body.themed.dark .manga-cover .title span {
++    color: #ffffff !important;
++    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
++}
++
++/* Remove the inset glass highlight from the top bar; it reads as a halo
++   around the back arrow/labels in both light and dark mode. */
++.topbar {
++    box-shadow: 0 12px 30px rgba(20, 28, 45, 0.16) !important;
++}
++
++.topbar,
++.topbar * {
++    text-shadow: none !important;
++    -webkit-text-stroke: 0 !important;
++    filter: none !important;
++}

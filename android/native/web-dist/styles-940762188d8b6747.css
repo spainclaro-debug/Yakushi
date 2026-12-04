@@ -1139,3 +1139,757 @@ body.themed .settings-page .content :where(span, label, p, div, a, button, input
     z-index: 400 !important;
   }
 }
+/* ==========================================================================
+   Content-card manga grid (beta look)
+   Rounded glass card: media container on top, separate title block below.
+   Used by the library and catalogue grids (Cover::render and migration grid).
+   ========================================================================== */
+:root {
+  --card-glass-background: rgba(255, 255, 255, 0.78);
+  --card-glass-border: rgba(255, 255, 255, 0.62);
+  --card-glass-shadow: 0 24px 50px rgba(20, 28, 45, 0.26),
+      0 8px 18px rgba(20, 28, 45, 0.18),
+      inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  --card-title-background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.32),
+      rgba(255, 255, 255, 0.08)
+  );
+  --card-title-color: var(--color);
+}
+
+body.dark {
+  --card-glass-background: rgba(24, 27, 34, 0.82);
+  --card-glass-border: rgba(255, 255, 255, 0.12);
+  --card-glass-shadow: 0 26px 55px rgba(0, 0, 0, 0.6),
+      0 10px 22px rgba(0, 0, 0, 0.4),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --card-title-background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.07),
+      rgba(255, 255, 255, 0.02)
+  );
+}
+
+body.themed {
+  --card-glass-background: color-mix(
+      in srgb,
+      var(--background-color-100) 80%,
+      transparent
+  );
+  --card-glass-border: color-mix(
+      in srgb,
+      var(--accent-color, var(--primary-color)) 32%,
+      rgba(255, 255, 255, 0.45)
+  );
+  --card-title-background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--background-color-100) 42%, transparent),
+      transparent
+  );
+}
+
+body.themed.dark {
+  --card-glass-background: color-mix(
+      in srgb,
+      var(--background-color-100) 86%,
+      transparent
+  );
+  --card-glass-border: color-mix(
+      in srgb,
+      var(--accent-color, var(--primary-color)) 28%,
+      rgba(255, 255, 255, 0.1)
+  );
+}
+
+.manga-grid {
+  gap: 0.85rem;
+}
+
+.manga-cover {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding-bottom: 0;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 1rem;
+  background: var(--card-glass-background);
+  border: 1px solid var(--card-glass-border);
+  box-shadow: var(--card-glass-shadow);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+
+@media (hover: hover) {
+  .manga-cover:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--primary-color) 45%, var(--card-glass-border));
+    box-shadow: 0 32px 66px rgba(20, 28, 45, 0.34), 0 12px 26px rgba(20, 28, 45, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  }
+}
+/* Top section: the media container. Fixed 2:3 ratio keeps rows even and
+   lets the title block sit below the image instead of over it. */
+.manga-cover > img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2/3;
+  object-fit: cover;
+  border: 1px solid var(--card-glass-border);
+  border-bottom: none;
+  border-radius: 1rem 1rem 0 0;
+  background-color: var(--manga-cover-background-color);
+}
+
+.manga-cover .unread-badge {
+  top: 0.5rem;
+  right: 0.5rem;
+  margin: 0;
+  min-width: 1.45rem;
+  padding: 0.22rem 0.45rem;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2) !important;
+  color: #fff !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+body.themed .manga-cover .unread-badge {
+  background: rgba(255, 255, 255, 0.2) !important;
+  color: #fff !important;
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+/* Bottom section: the title block, visually separate from the media. */
+.manga-cover .title {
+  position: relative;
+  bottom: auto;
+  width: auto;
+  flex: 1 0 auto;
+  min-height: 3.35rem;
+  display: flex;
+  align-items: flex-start;
+  padding: 0.55rem 0.72rem 0.68rem;
+  background: var(--card-title-background);
+  border-top: 1px solid var(--card-glass-border);
+  border-radius: 0;
+  color: var(--card-title-color);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.005em;
+  white-space: normal;
+  overflow: hidden;
+  text-overflow: initial;
+}
+
+.manga-cover .title span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin: 0;
+  text-overflow: ellipsis;
+}
+
+body.themed .manga-cover .title {
+  color: var(--theme-title-light);
+}
+
+body.themed.dark .manga-cover .title {
+  color: var(--theme-title-dark);
+}
+
+.manga-cover.favorite {
+  filter: none;
+}
+
+.manga-cover.favorite > img {
+  filter: brightness(55%);
+}
+
+/* Keep the rounded media corners clean where the title block meets the image. */
+.manga-cover > img + .title {
+  border-bottom-left-radius: 1rem;
+  border-bottom-right-radius: 1rem;
+}
+
+/* ==========================================================================
+   Manga detail: frosted glass info panel and action buttons (beta look)
+   ========================================================================== */
+.manga-detail-header {
+  margin: 0.5rem !important;
+  padding: 0.8rem;
+  border-radius: 1.25rem;
+  background: var(--card-glass-background);
+  border: 1px solid var(--card-glass-border);
+  box-shadow: var(--card-glass-shadow);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+}
+
+.manga-detail-header > div:first-child {
+  gap: 0.75rem;
+}
+
+.manga-detail-header img {
+  border-radius: 0.9rem !important;
+  border: 1px solid var(--card-glass-border);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+}
+
+.manga-detail-header [style*="font-size: larger"] {
+  color: var(--color);
+  line-height: 1.25;
+}
+
+.action-button {
+  border-radius: 0.85rem !important;
+  border: 1px solid var(--card-glass-border) !important;
+  background: var(--card-glass-background) !important;
+  color: var(--color) !important;
+  box-shadow: 0 10px 24px rgba(20, 28, 45, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+body.themed .action-button {
+  color: var(--theme-text-light) !important;
+}
+
+body.themed.dark .action-button {
+  color: var(--theme-text-dark) !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.action-button.active {
+  background: color-mix(in srgb, var(--primary-color) 82%, transparent) !important;
+  color: #fff !important;
+}
+
+@media (hover: hover) {
+  .action-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 32px rgba(20, 28, 45, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  }
+}
+/* ==========================================================================
+   Global frosted-glass UI (beta)
+   Ambient backdrop + glass shell, tabs, chapter cards, panels, buttons,
+   inputs and modals. Reader image surfaces are deliberately excluded.
+   ========================================================================== */
+:root {
+  --ui-glass-bg: rgba(255, 255, 255, 0.62);
+  --ui-glass-bg-strong: rgba(255, 255, 255, 0.76);
+  --ui-glass-border: rgba(255, 255, 255, 0.6);
+  --ui-glass-shadow: 0 18px 42px rgba(20, 28, 45, 0.2),
+      0 4px 12px rgba(20, 28, 45, 0.1),
+      inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  --ui-glass-blur: blur(20px) saturate(155%);
+}
+
+body.dark {
+  --ui-glass-bg: rgba(24, 27, 34, 0.68);
+  --ui-glass-bg-strong: rgba(24, 27, 34, 0.8);
+  --ui-glass-border: rgba(255, 255, 255, 0.12);
+  --ui-glass-shadow: 0 20px 46px rgba(0, 0, 0, 0.5),
+      0 5px 14px rgba(0, 0, 0, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+body.themed {
+  --ui-glass-bg: color-mix(
+      in srgb,
+      var(--background-color-100) 68%,
+      transparent
+  );
+  --ui-glass-bg-strong: color-mix(
+      in srgb,
+      var(--background-color-100) 82%,
+      transparent
+  );
+  --ui-glass-border: color-mix(
+      in srgb,
+      var(--accent-color, var(--primary-color)) 30%,
+      rgba(255, 255, 255, 0.38)
+  );
+}
+
+body.themed.dark {
+  --ui-glass-bg: color-mix(
+      in srgb,
+      var(--background-color-100) 74%,
+      transparent
+  );
+  --ui-glass-bg-strong: color-mix(
+      in srgb,
+      var(--background-color-100) 86%,
+      transparent
+  );
+  --ui-glass-border: color-mix(
+      in srgb,
+      var(--accent-color, var(--primary-color)) 26%,
+      rgba(255, 255, 255, 0.12)
+  );
+}
+
+/* Ambient color wash gives the frosted surfaces something to refract. */
+body {
+  background-color: var(--background-color);
+  background-image: radial-gradient(1100px 760px at 8% -8%, color-mix(in srgb, var(--primary-color) 26%, transparent), transparent 62%), radial-gradient(900px 700px at 100% 6%, color-mix(in srgb, var(--secondary-color, var(--primary-color)) 22%, transparent), transparent 58%), linear-gradient(165deg, color-mix(in srgb, var(--background-color) 90%, #ffffff), var(--background-color) 55%, color-mix(in srgb, var(--background-color) 88%, #000000));
+  background-attachment: fixed;
+}
+
+body.dark {
+  background-image: radial-gradient(1100px 760px at 8% -8%, color-mix(in srgb, var(--primary-color) 38%, transparent), transparent 62%), radial-gradient(900px 700px at 100% 6%, color-mix(in srgb, var(--secondary-color, var(--primary-color)) 30%, transparent), transparent 58%), linear-gradient(165deg, #11151c, #07090d 60%, #0b0e14);
+}
+
+/* Fixed shell: bars become glass panes. */
+.topbar {
+  background-color: var(--ui-glass-bg-strong) !important;
+  border-bottom: 1px solid var(--ui-glass-border) !important;
+  box-shadow: 0 12px 32px rgba(20, 28, 45, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  backdrop-filter: var(--ui-glass-blur);
+  -webkit-backdrop-filter: var(--ui-glass-blur);
+}
+
+.topbar span,
+.topbar input,
+.topbar button,
+.topbar .button,
+.topbar .action-button,
+.topbar .title {
+  color: var(--color) !important;
+}
+
+.topbar input {
+  background-color: var(--ui-glass-bg) !important;
+  border: 1px solid var(--ui-glass-border) !important;
+  border-radius: 0.7rem;
+}
+
+.topbar button:hover,
+.topbar .button:hover,
+.topbar .action-button:hover {
+  opacity: 0.7;
+}
+
+.bottombar {
+  background-color: var(--ui-glass-bg-strong) !important;
+  border-top: 1px solid var(--ui-glass-border) !important;
+  box-shadow: 0 -14px 34px rgba(20, 28, 45, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  backdrop-filter: var(--ui-glass-blur);
+  -webkit-backdrop-filter: var(--ui-glass-blur);
+}
+
+.bottombar a,
+.bottombar button {
+  color: var(--color);
+  border-radius: 0.7rem;
+}
+
+.bottombar a.active,
+.bottombar button.active {
+  color: var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) 16%, transparent);
+}
+
+/* Library tabs: floating glass pills instead of a connected tab strip. */
+.library-tabs {
+  gap: 0.5rem;
+  padding: 0.35rem 0.25rem 0.6rem;
+  margin: 0.5rem 0.35rem 0;
+  border-bottom: none;
+}
+
+.library-tab {
+  margin-bottom: 0;
+  padding: 0.5rem 0.95rem;
+  border: 1px solid var(--ui-glass-border);
+  border-radius: 999px;
+  background-color: var(--ui-glass-bg);
+  color: var(--color);
+  opacity: 0.92;
+  box-shadow: 0 8px 20px rgba(20, 28, 45, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.library-tab.active {
+  background-color: color-mix(in srgb, var(--primary-color) 24%, var(--ui-glass-bg));
+  color: var(--primary-color);
+  border-color: color-mix(in srgb, var(--primary-color) 45%, var(--ui-glass-border));
+  box-shadow: 0 12px 26px rgba(20, 28, 45, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  font-weight: 600;
+}
+
+.library-tab:hover,
+.library-tab:active {
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
+/* Chapter list: every chapter becomes its own rounded glass card. */
+.chapter-list .list {
+  gap: 0.55rem;
+  padding: 0.25rem 0.5rem 0.75rem;
+}
+
+.chapter-list .list .list-item {
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--ui-glass-border) !important;
+  border-radius: 1rem;
+  background-color: var(--ui-glass-bg);
+  box-shadow: var(--ui-glass-shadow);
+  backdrop-filter: var(--ui-glass-blur);
+  -webkit-backdrop-filter: var(--ui-glass-blur);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.chapter-list .list .list-item:hover {
+  background-color: var(--ui-glass-bg-strong) !important;
+  transform: translateY(-1px);
+}
+
+.chapter-list .list .list-item > div {
+  padding: 0.55rem 0.65rem;
+}
+
+.chapter-list .list .list-item button {
+  border-radius: 0.7rem;
+}
+
+/* Settings/list panels and cards. */
+.list.group {
+  border: 1px solid var(--ui-glass-border) !important;
+  border-radius: 1.1rem;
+  background-color: var(--ui-glass-bg) !important;
+  box-shadow: var(--ui-glass-shadow);
+  backdrop-filter: var(--ui-glass-blur);
+  -webkit-backdrop-filter: var(--ui-glass-blur);
+  overflow: hidden;
+}
+
+.list.group .list-item {
+  border-top: 1px solid color-mix(in srgb, var(--ui-glass-border) 60%, transparent) !important;
+  background-color: transparent !important;
+}
+
+.list.group .list-item:hover {
+  background-color: color-mix(in srgb, var(--primary-color) 10%, transparent) !important;
+}
+
+.me,
+.update-item {
+  border: 1px solid var(--ui-glass-border);
+  border-radius: 1rem;
+  background-color: var(--ui-glass-bg) !important;
+  box-shadow: var(--ui-glass-shadow);
+  backdrop-filter: var(--ui-glass-blur);
+  -webkit-backdrop-filter: var(--ui-glass-blur);
+}
+
+.update-item {
+  margin: 0.5rem;
+}
+
+.chip,
+.icon-btn,
+.source-pin {
+  border: 1px solid var(--ui-glass-border);
+  background-color: var(--ui-glass-bg) !important;
+  box-shadow: 0 6px 16px rgba(20, 28, 45, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+}
+
+.search-box input,
+input[type=text],
+input[type=username],
+input[type=password] {
+  border: 1px solid var(--ui-glass-border) !important;
+  background-color: var(--ui-glass-bg) !important;
+  border-radius: 0.75rem !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* Modals and floating action bars. */
+.reader-settings.modal {
+  background-color: var(--ui-glass-bg-strong) !important;
+  border: 1px solid var(--ui-glass-border);
+  border-radius: 1.1rem 1.1rem 0 0;
+  box-shadow: 0 -18px 44px rgba(20, 28, 45, 0.28);
+  backdrop-filter: var(--ui-glass-blur);
+  -webkit-backdrop-filter: var(--ui-glass-blur);
+}
+
+.reader-settings.non-modal {
+  border: 1px solid var(--ui-glass-border) !important;
+  background-color: var(--ui-glass-bg) !important;
+  box-shadow: var(--ui-glass-shadow);
+  backdrop-filter: var(--ui-glass-blur);
+  -webkit-backdrop-filter: var(--ui-glass-blur);
+}
+
+.migrate-modal > div {
+  background-color: var(--ui-glass-bg-strong) !important;
+  border: 1px solid var(--ui-glass-border);
+  border-radius: 1rem;
+  box-shadow: var(--ui-glass-shadow);
+  backdrop-filter: var(--ui-glass-blur);
+  -webkit-backdrop-filter: var(--ui-glass-blur);
+}
+
+.edit-action {
+  background-color: var(--ui-glass-bg-strong) !important;
+  border-top: 1px solid var(--ui-glass-border) !important;
+  box-shadow: 0 -14px 34px rgba(20, 28, 45, 0.2);
+  backdrop-filter: var(--ui-glass-blur);
+  -webkit-backdrop-filter: var(--ui-glass-blur);
+}
+
+.snackbar > div {
+  border: 1px solid var(--ui-glass-border);
+  background-color: var(--ui-glass-bg-strong) !important;
+  box-shadow: var(--ui-glass-shadow);
+  backdrop-filter: var(--ui-glass-blur);
+  -webkit-backdrop-filter: var(--ui-glass-blur);
+}
+
+/* Keep the reader's image surface free of glass filters. */
+#page-list,
+#page-list img,
+.continuous-image,
+.continuous-image img {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Desktop/tablet source switcher beside the catalogue grid. Hidden on phones. */
+.source-sidebar {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .catalogue-content {
+    margin-left: 15rem;
+  }
+  .source-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + 2.75rem);
+    bottom: calc(env(safe-area-inset-bottom) + 3.25rem);
+    left: 0.5rem;
+    width: 14rem;
+    box-sizing: border-box;
+    z-index: 20;
+    padding: 0.65rem;
+    overflow: hidden;
+    border-radius: 1.1rem;
+    border: 1px solid var(--ui-glass-border);
+    background-color: var(--ui-glass-bg-strong);
+    box-shadow: var(--ui-glass-shadow);
+    backdrop-filter: var(--ui-glass-blur);
+    -webkit-backdrop-filter: var(--ui-glass-blur);
+  }
+  .source-sidebar-title {
+    flex: 0 0 auto;
+    padding: 0.2rem 0.4rem 0.4rem;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--color);
+    opacity: 0.9;
+  }
+  .source-sidebar-list {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    flex-direction: column;
+    gap: 0.35rem;
+    overflow-y: auto;
+    padding-right: 0.1rem;
+  }
+  .source-sidebar-empty {
+    flex: 0 0 auto;
+    padding: 0.4rem;
+    text-align: center;
+  }
+  .source-sidebar-empty-text {
+    display: block;
+    padding: 0.5rem 0.25rem;
+    font-size: 0.78rem;
+    opacity: 0.75;
+    color: var(--color);
+  }
+  .source-sidebar-item {
+    flex: 0 0 auto;
+    width: 100%;
+    padding: 0.55rem 0.65rem;
+    border: 1px solid transparent;
+    border-radius: 0.8rem;
+    background-color: transparent;
+    color: var(--color);
+    text-align: left;
+    font-size: 0.86rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+  }
+  .source-sidebar-item:hover {
+    background-color: color-mix(in srgb, var(--primary-color) 14%, var(--ui-glass-bg));
+    border-color: var(--ui-glass-border);
+    transform: translateX(2px);
+  }
+  .source-sidebar-item.active {
+    background-color: color-mix(in srgb, var(--primary-color) 24%, var(--ui-glass-bg));
+    border-color: color-mix(in srgb, var(--primary-color) 45%, var(--ui-glass-border));
+    color: var(--primary-color);
+    font-weight: 700;
+  }
+}
+@media (min-width: 1024px) {
+  .catalogue-content {
+    margin-left: 18rem;
+  }
+  .source-sidebar {
+    left: 5rem;
+    width: 12.5rem;
+  }
+}
+/* Keep the floating library tabs clear of the desktop navigation rail. */
+@media (min-width: 768px) {
+  .library-tabs {
+    margin-left: 0.75rem;
+    margin-right: 0.5rem;
+  }
+}
+@media (min-width: 1024px) {
+  .library-tabs {
+    margin-left: 5.75rem;
+    margin-right: 0.75rem;
+    padding-left: 0;
+  }
+}
+/* Card titles must stay readable on the dark glass title block. */
+body.dark .manga-cover .title,
+body.dark .manga-cover .title span,
+body.themed.dark .manga-cover .title,
+body.themed.dark .manga-cover .title span {
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* Remove the inset glass highlight from the top bar; it reads as a halo
+   around the back arrow/labels in both light and dark mode. */
+.topbar {
+  box-shadow: 0 12px 30px rgba(20, 28, 45, 0.16) !important;
+}
+
+.topbar,
+.topbar * {
+  text-shadow: none !important;
+  -webkit-text-stroke: 0 !important;
+  filter: none !important;
+}
+
+/* Top-bar labels/icons must not paint an inherited glass rectangle over the
+   bar; only the bar itself and text inputs are glass surfaces. */
+.topbar span,
+.topbar button,
+.topbar .button,
+.topbar .action-button,
+.topbar a,
+.topbar .title,
+.topbar svg,
+.topbar svg * {
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Source panel alignment: flush left on tablet, aligned to the desktop rail,
+   and no dead space under it when the desktop nav is a side rail. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .source-sidebar {
+    left: 0;
+    bottom: calc(env(safe-area-inset-bottom) + 3.25rem);
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+}
+@media (min-width: 1024px) {
+  .source-sidebar {
+    bottom: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+}
+/* Never show the source sidebar (or reserve its column) while migrating. */
+.source-sidebar.migrating {
+  display: none !important;
+}
+
+.catalogue-content.migrating {
+  margin-left: 0 !important;
+}
+
+/* Catalogue-only density: one fewer column than the library at desktop
+   breakpoints, so source browsing is less crowded. Library keeps the 8-up
+   grid from the shared .manga-grid rules. */
+@media (min-width: 1280px) {
+  .catalogue-page .manga-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1480px) {
+  .catalogue-page .manga-grid {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1680px) {
+  .catalogue-page .manga-grid {
+    grid-template-columns: repeat(11, minmax(0, 1fr));
+  }
+}
+/* Mouse-only card growth: catalogue and library cards lift and scale slightly
+   without changing the grid's layout. */
+@media (hover: hover) {
+  .manga-cover {
+    transform-origin: center center;
+    will-change: transform;
+  }
+  .manga-cover:hover {
+    z-index: 2;
+    transform: translateY(-4px) scale(1.035);
+    box-shadow: 0 34px 70px rgba(20, 28, 45, 0.36), 0 14px 30px rgba(20, 28, 45, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  }
+}
+/* Loading spinners have no panel/background; only the circular indicator. */
+.spinner,
+.spinner.fullscreen {
+  background: transparent !important;
+  background-color: transparent !important;
+  opacity: 1 !important;
+  box-shadow: none !important;
+}
+
+.server-version {
+  display: inline-block;
+  margin-top: 0.5rem;
+  opacity: 0.75;
+}

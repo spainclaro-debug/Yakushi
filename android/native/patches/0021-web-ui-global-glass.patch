@@ -1,0 +1,346 @@
+--- a/crates/tanoshi-web/static/css/styles.scss
++++ b/crates/tanoshi-web/static/css/styles.scss
+@@ -1553,3 +1553,343 @@
+             inset 0 1px 0 rgba(255, 255, 255, 0.6);
+     }
+ }
++
++/* ==========================================================================
++   Global frosted-glass UI (beta)
++   Ambient backdrop + glass shell, tabs, chapter cards, panels, buttons,
++   inputs and modals. Reader image surfaces are deliberately excluded.
++   ========================================================================== */
++:root {
++    --ui-glass-bg: rgba(255, 255, 255, 0.62);
++    --ui-glass-bg-strong: rgba(255, 255, 255, 0.76);
++    --ui-glass-border: rgba(255, 255, 255, 0.6);
++    --ui-glass-shadow: 0 18px 42px rgba(20, 28, 45, 0.2),
++        0 4px 12px rgba(20, 28, 45, 0.1),
++        inset 0 1px 0 rgba(255, 255, 255, 0.65);
++    --ui-glass-blur: blur(20px) saturate(155%);
++}
++
++body.dark {
++    --ui-glass-bg: rgba(24, 27, 34, 0.68);
++    --ui-glass-bg-strong: rgba(24, 27, 34, 0.8);
++    --ui-glass-border: rgba(255, 255, 255, 0.12);
++    --ui-glass-shadow: 0 20px 46px rgba(0, 0, 0, 0.5),
++        0 5px 14px rgba(0, 0, 0, 0.35),
++        inset 0 1px 0 rgba(255, 255, 255, 0.1);
++}
++
++body.themed {
++    --ui-glass-bg: color-mix(
++        in srgb,
++        var(--background-color-100) 68%,
++        transparent
++    );
++    --ui-glass-bg-strong: color-mix(
++        in srgb,
++        var(--background-color-100) 82%,
++        transparent
++    );
++    --ui-glass-border: color-mix(
++        in srgb,
++        var(--accent-color, var(--primary-color)) 30%,
++        rgba(255, 255, 255, 0.38)
++    );
++}
++
++body.themed.dark {
++    --ui-glass-bg: color-mix(
++        in srgb,
++        var(--background-color-100) 74%,
++        transparent
++    );
++    --ui-glass-bg-strong: color-mix(
++        in srgb,
++        var(--background-color-100) 86%,
++        transparent
++    );
++    --ui-glass-border: color-mix(
++        in srgb,
++        var(--accent-color, var(--primary-color)) 26%,
++        rgba(255, 255, 255, 0.12)
++    );
++}
++
++/* Ambient color wash gives the frosted surfaces something to refract. */
++body {
++    background-color: var(--background-color);
++    background-image: radial-gradient(
++            1100px 760px at 8% -8%,
++            color-mix(in srgb, var(--primary-color) 26%, transparent),
++            transparent 62%
++        ),
++        radial-gradient(
++            900px 700px at 100% 6%,
++            color-mix(in srgb, var(--secondary-color, var(--primary-color)) 22%, transparent),
++            transparent 58%
++        ),
++        linear-gradient(
++            165deg,
++            color-mix(in srgb, var(--background-color) 90%, #ffffff),
++            var(--background-color) 55%,
++            color-mix(in srgb, var(--background-color) 88%, #000000)
++        );
++    background-attachment: fixed;
++}
++
++body.dark {
++    background-image: radial-gradient(
++            1100px 760px at 8% -8%,
++            color-mix(in srgb, var(--primary-color) 38%, transparent),
++            transparent 62%
++        ),
++        radial-gradient(
++            900px 700px at 100% 6%,
++            color-mix(in srgb, var(--secondary-color, var(--primary-color)) 30%, transparent),
++            transparent 58%
++        ),
++        linear-gradient(165deg, #11151c, #07090d 60%, #0b0e14);
++}
++
++/* Fixed shell: bars become glass panes. */
++.topbar {
++    background-color: var(--ui-glass-bg-strong) !important;
++    border-bottom: 1px solid var(--ui-glass-border) !important;
++    box-shadow: 0 12px 32px rgba(20, 28, 45, 0.16),
++        inset 0 1px 0 rgba(255, 255, 255, 0.55);
++    backdrop-filter: var(--ui-glass-blur);
++    -webkit-backdrop-filter: var(--ui-glass-blur);
++}
++
++.topbar span,
++.topbar input,
++.topbar button,
++.topbar .button,
++.topbar .title {
++    color: var(--color) !important;
++}
++
++.topbar input {
++    background-color: var(--ui-glass-bg) !important;
++    border: 1px solid var(--ui-glass-border) !important;
++    border-radius: 0.7rem;
++}
++
++.topbar button:hover,
++.topbar .button:hover {
++    opacity: 0.7;
++}
++
++.bottombar {
++    background-color: var(--ui-glass-bg-strong) !important;
++    border-top: 1px solid var(--ui-glass-border) !important;
++    box-shadow: 0 -14px 34px rgba(20, 28, 45, 0.18),
++        inset 0 1px 0 rgba(255, 255, 255, 0.55);
++    backdrop-filter: var(--ui-glass-blur);
++    -webkit-backdrop-filter: var(--ui-glass-blur);
++}
++
++.bottombar a,
++.bottombar button {
++    color: var(--color);
++    border-radius: 0.7rem;
++}
++
++.bottombar a.active,
++.bottombar button.active {
++    color: var(--primary-color);
++    background: color-mix(in srgb, var(--primary-color) 16%, transparent);
++}
++
++/* Library tabs: floating glass pills instead of a connected tab strip. */
++.library-tabs {
++    gap: 0.5rem;
++    padding: 0.35rem 0.25rem 0.6rem;
++    margin: 0.5rem 0.35rem 0;
++    border-bottom: none;
++}
++
++.library-tab {
++    margin-bottom: 0;
++    padding: 0.5rem 0.95rem;
++    border: 1px solid var(--ui-glass-border);
++    border-radius: 999px;
++    background-color: var(--ui-glass-bg);
++    color: var(--color);
++    opacity: 0.92;
++    box-shadow: 0 8px 20px rgba(20, 28, 45, 0.14),
++        inset 0 1px 0 rgba(255, 255, 255, 0.5);
++    backdrop-filter: blur(16px) saturate(150%);
++    -webkit-backdrop-filter: blur(16px) saturate(150%);
++    transition: transform 150ms ease, box-shadow 150ms ease,
++        background-color 150ms ease;
++}
++
++.library-tab.active {
++    background-color: color-mix(
++        in srgb,
++        var(--primary-color) 24%,
++        var(--ui-glass-bg)
++    );
++    color: var(--primary-color);
++    border-color: color-mix(
++        in srgb,
++        var(--primary-color) 45%,
++        var(--ui-glass-border)
++    );
++    box-shadow: 0 12px 26px rgba(20, 28, 45, 0.2),
++        inset 0 1px 0 rgba(255, 255, 255, 0.6);
++    font-weight: 600;
++}
++
++.library-tab:hover,
++.library-tab:active {
++    opacity: 1;
++    transform: translateY(-1px);
++}
++
++/* Chapter list: every chapter becomes its own rounded glass card. */
++.chapter-list .list {
++    gap: 0.55rem;
++    padding: 0.25rem 0.5rem 0.75rem;
++}
++
++.chapter-list .list .list-item {
++    padding: 0;
++    margin: 0;
++    overflow: hidden;
++    border: 1px solid var(--ui-glass-border) !important;
++    border-radius: 1rem;
++    background-color: var(--ui-glass-bg);
++    box-shadow: var(--ui-glass-shadow);
++    backdrop-filter: var(--ui-glass-blur);
++    -webkit-backdrop-filter: var(--ui-glass-blur);
++    transition: transform 150ms ease, box-shadow 150ms ease;
++}
++
++.chapter-list .list .list-item:hover {
++    background-color: var(--ui-glass-bg-strong) !important;
++    transform: translateY(-1px);
++}
++
++.chapter-list .list .list-item > div {
++    padding: 0.55rem 0.65rem;
++}
++
++.chapter-list .list .list-item button {
++    border-radius: 0.7rem;
++}
++
++/* Settings/list panels and cards. */
++.list.group {
++    border: 1px solid var(--ui-glass-border) !important;
++    border-radius: 1.1rem;
++    background-color: var(--ui-glass-bg) !important;
++    box-shadow: var(--ui-glass-shadow);
++    backdrop-filter: var(--ui-glass-blur);
++    -webkit-backdrop-filter: var(--ui-glass-blur);
++    overflow: hidden;
++}
++
++.list.group .list-item {
++    border-top: 1px solid color-mix(
++        in srgb,
++        var(--ui-glass-border) 60%,
++        transparent
++    ) !important;
++    background-color: transparent !important;
++}
++
++.list.group .list-item:hover {
++    background-color: color-mix(
++        in srgb,
++        var(--primary-color) 10%,
++        transparent
++    ) !important;
++}
++
++.me,
++.update-item {
++    border: 1px solid var(--ui-glass-border);
++    border-radius: 1rem;
++    background-color: var(--ui-glass-bg) !important;
++    box-shadow: var(--ui-glass-shadow);
++    backdrop-filter: var(--ui-glass-blur);
++    -webkit-backdrop-filter: var(--ui-glass-blur);
++}
++
++.update-item {
++    margin: 0.5rem;
++}
++
++.chip,
++.icon-btn,
++.source-pin {
++    border: 1px solid var(--ui-glass-border);
++    background-color: var(--ui-glass-bg) !important;
++    box-shadow: 0 6px 16px rgba(20, 28, 45, 0.14),
++        inset 0 1px 0 rgba(255, 255, 255, 0.5);
++    backdrop-filter: blur(14px) saturate(150%);
++    -webkit-backdrop-filter: blur(14px) saturate(150%);
++}
++
++.search-box input,
++input[type="text"],
++input[type="username"],
++input[type="password"] {
++    border: 1px solid var(--ui-glass-border) !important;
++    background-color: var(--ui-glass-bg) !important;
++    border-radius: 0.75rem !important;
++    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
++}
++
++/* Modals and floating action bars. */
++.reader-settings.modal {
++    background-color: var(--ui-glass-bg-strong) !important;
++    border: 1px solid var(--ui-glass-border);
++    border-radius: 1.1rem 1.1rem 0 0;
++    box-shadow: 0 -18px 44px rgba(20, 28, 45, 0.28);
++    backdrop-filter: var(--ui-glass-blur);
++    -webkit-backdrop-filter: var(--ui-glass-blur);
++}
++
++.reader-settings.non-modal {
++    border: 1px solid var(--ui-glass-border) !important;
++    background-color: var(--ui-glass-bg) !important;
++    box-shadow: var(--ui-glass-shadow);
++    backdrop-filter: var(--ui-glass-blur);
++    -webkit-backdrop-filter: var(--ui-glass-blur);
++}
++
++.migrate-modal > div {
++    background-color: var(--ui-glass-bg-strong) !important;
++    border: 1px solid var(--ui-glass-border);
++    border-radius: 1rem;
++    box-shadow: var(--ui-glass-shadow);
++    backdrop-filter: var(--ui-glass-blur);
++    -webkit-backdrop-filter: var(--ui-glass-blur);
++}
++
++.edit-action {
++    background-color: var(--ui-glass-bg-strong) !important;
++    border-top: 1px solid var(--ui-glass-border) !important;
++    box-shadow: 0 -14px 34px rgba(20, 28, 45, 0.2);
++    backdrop-filter: var(--ui-glass-blur);
++    -webkit-backdrop-filter: var(--ui-glass-blur);
++}
++
++.snackbar > div {
++    border: 1px solid var(--ui-glass-border);
++    background-color: var(--ui-glass-bg-strong) !important;
++    box-shadow: var(--ui-glass-shadow);
++    backdrop-filter: var(--ui-glass-blur);
++    -webkit-backdrop-filter: var(--ui-glass-blur);
++}
++
++/* Keep the reader's image surface free of glass filters. */
++#page-list,
++#page-list img,
++.continuous-image,
++.continuous-image img {
++    backdrop-filter: none !important;
++    -webkit-backdrop-filter: none !important;
++}

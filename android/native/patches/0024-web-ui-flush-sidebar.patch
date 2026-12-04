@@ -1,0 +1,66 @@
+--- a/crates/tanoshi-web/src/catalogue.rs
++++ b/crates/tanoshi-web/src/catalogue.rs
+@@ -227,6 +227,7 @@
+         }
+         html!("aside", {
+             .class("source-sidebar")
++            .class_signal("migrating", catalogue.migrate_mode_signal())
+             .future(clone!(catalogue => async move {
+                 // Run after the sidebar is mounted: guarantees the installed
+                 // source query also fires on SPA route transitions where the
+@@ -807,6 +808,7 @@
+                         Self::render_source_sidebar(self.clone()),
+                         html!("div", {
+                             .class("catalogue-content")
++                            .class_signal("migrating", self.migrate_mode_signal())
+                             .child(Self::render_main(self.clone()))
+                         })
+                     ])
+--- a/crates/tanoshi-web/static/css/styles.scss
++++ b/crates/tanoshi-web/static/css/styles.scss
+@@ -2051,3 +2051,45 @@
+     -webkit-text-stroke: 0 !important;
+     filter: none !important;
+ }
++
++/* Top-bar labels/icons must not paint an inherited glass rectangle over the
++   bar; only the bar itself and text inputs are glass surfaces. */
++.topbar span,
++.topbar button,
++.topbar .button,
++.topbar a,
++.topbar .title,
++.topbar svg,
++.topbar svg * {
++    background: transparent !important;
++    background-color: transparent !important;
++    box-shadow: none !important;
++}
++
++/* Source panel alignment: flush left on tablet, aligned to the desktop rail,
++   and no dead space under it when the desktop nav is a side rail. */
++@media (min-width: 768px) and (max-width: 1023px) {
++    .source-sidebar {
++        left: 0;
++        bottom: calc(env(safe-area-inset-bottom) + 3.25rem);
++        border-top-left-radius: 0;
++        border-bottom-left-radius: 0;
++    }
++}
++
++@media (min-width: 1024px) {
++    .source-sidebar {
++        bottom: 0;
++        border-bottom-left-radius: 0;
++        border-bottom-right-radius: 0;
++    }
++}
++
++/* Never show the source sidebar (or reserve its column) while migrating. */
++.source-sidebar.migrating {
++    display: none !important;
++}
++
++.catalogue-content.migrating {
++    margin-left: 0 !important;
++}

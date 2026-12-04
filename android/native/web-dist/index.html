@@ -8,8 +8,8 @@
     <meta charset="utf-8">
     
 <script type="module">
-import init, * as bindings from '/tanoshi-web-4afd7dde3a71c66c.js';
-const wasm = await init({ module_or_path: '/tanoshi-web-1e08d7f7f62653b_bg.wasm' });
+import init, * as bindings from '/tanoshi-web-af75b604a1f259b5.js';
+const wasm = await init({ module_or_path: '/tanoshi-web-8c46642e59712a12_bg.wasm' });
 
 
 window.wasmBindings = bindings;
@@ -23,7 +23,8 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
     
     
     
-    <link rel="stylesheet" href="/styles-b0364bcc2eeaf0c6.css" integrity="sha384-kck0TsJ84HPQrIhsIdZ4mplYSZCbWVI2oxvA/DESpEq1l4jvB5iTKG0CEz48F9yZ"/>
+    
+    <link rel="stylesheet" href="/styles-940762188d8b6747.css" integrity="sha384-tQfkD3c3gSo+4L8B45dWv1gZPv3K8A/vFE/xM/2Q8CLManmab9GSFWKzVo3BFg7v"/>
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel='icon' href='/icons/yakushi.png' type='image/png' />
     <link rel="stylesheet" href="/animate.min.css" />
@@ -35,12 +36,13 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <!-- <meta name="apple-mobile-web-app-status-bar-style" content="default"/> -->
     <meta name="theme-color" content="#5b749b">
-<link rel="modulepreload" href="/tanoshi-web-4afd7dde3a71c66c.js" crossorigin="anonymous" integrity="sha384-CSsi+RH/O+6MkRORBLu4ev/lOk7C7e0STXpFWZMDrsYW/a3QK2vWrjRC+BKUI1Ge"><link rel="preload" href="/tanoshi-web-1e08d7f7f62653b_bg.wasm" crossorigin="anonymous" integrity="sha384-EbeBi8mrabpKEelEbnDqjlKEuKCoUPAictH634eTQFH66ToLMR7s30+PJFbYx2NE" as="fetch" type="application/wasm"></head>
+<link rel="modulepreload" href="/tanoshi-web-af75b604a1f259b5.js" crossorigin="anonymous" integrity="sha384-47NYL+TcxGvxnotaTPfeCrLSdM/++4EvDfNTHC0N3RiD1UnUkvJjQyFLD9F09nFE"><link rel="preload" href="/tanoshi-web-8c46642e59712a12_bg.wasm" crossorigin="anonymous" integrity="sha384-Y4geSygnJDZHvYoddwO/EETE92pvRUKWjzOC4gIKEp/HTv30tXObNNiUPO9MrL4Z" as="fetch" type="application/wasm"></head>
 
 <body>
     <noscript>
         <p>Enable javascript to use <a href="https://github.com/luigi311/tanoshi">tanoshi</a></p>
     </noscript>
+    <script src="/source_sidebar.js" defer></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/sw.js');
