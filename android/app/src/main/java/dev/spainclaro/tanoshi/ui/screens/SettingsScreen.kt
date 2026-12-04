@@ -668,8 +668,6 @@ private fun themeLabel(mode: ThemeMode): String = stringResource(
     when (mode) {
         ThemeMode.DARK -> R.string.theme_dark
         ThemeMode.LIGHT -> R.string.theme_light
-        ThemeMode.NORD -> R.string.theme_nord
-        ThemeMode.CATPPUCCIN -> R.string.theme_catppuccin
     },
 )
 

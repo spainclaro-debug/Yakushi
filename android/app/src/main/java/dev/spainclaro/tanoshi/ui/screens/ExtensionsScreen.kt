@@ -62,6 +62,8 @@ import dev.spainclaro.tanoshi.extensions.ExtensionRepository
 import dev.spainclaro.tanoshi.extensions.InstalledExtension
 import dev.spainclaro.tanoshi.extensions.RepositoryFailure
 import dev.spainclaro.tanoshi.ui.ExtensionsUiState
+import dev.spainclaro.tanoshi.ui.components.GlassPillButton
+import dev.spainclaro.tanoshi.ui.components.GlassPillColors
 import dev.spainclaro.tanoshi.ui.ExtensionsViewModel
 import java.util.Locale
 import kotlinx.coroutines.launch
@@ -123,6 +125,25 @@ fun ExtensionsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                val updatesAvailable = state.installed.count { it.updateAvailable }
+                GlassPillButton(
+                    text = if (updatesAvailable > 0) {
+                        "${stringResource(R.string.extensions_update_all)} ($updatesAvailable)"
+                    } else {
+                        stringResource(R.string.extensions_update_all)
+                    },
+                    onClick = { viewModel.updateAll() },
+                    modifier = Modifier.width(92.dp),
+                    enabled = !state.busy && updatesAvailable > 0,
+                    pillHeight = 30.dp,
+                    reflectionHeight = 0.dp,
+                    showReflection = false,
+                    colors = GlassPillColors(
+                        top = Color(0xFF60A5FA),
+                        bottom = Color(0xFF2563EB),
+                        glow = Color(0xFF3B82F6),
+                    ),
+                )
                 IconButton(
                     onClick = { viewModel.refreshAll() },
                     enabled = !state.catalogLoading,

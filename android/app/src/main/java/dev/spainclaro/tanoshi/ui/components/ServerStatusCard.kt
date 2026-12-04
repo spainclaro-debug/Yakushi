@@ -11,9 +11,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +38,7 @@ import dev.spainclaro.tanoshi.R
 import dev.spainclaro.tanoshi.server.RunState
 import dev.spainclaro.tanoshi.server.ServerSnapshot
 import dev.spainclaro.tanoshi.ui.theme.TanoshiStatusColors
+import dev.spainclaro.tanoshi.ui.theme.glassSurface
 import java.util.Locale
 import kotlinx.coroutines.delay
 
@@ -66,19 +71,24 @@ fun ServerStatusCard(
     }
 
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().glassSurface(RoundedCornerShape(20.dp)),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Spacer(
-                    Modifier
-                        .size(12.dp)
-                        .background(snapshot.state.statusColor(), CircleShape),
+                Icon(
+                    imageVector = when (snapshot.state) {
+                        RunState.RUNNING -> Icons.Filled.MenuBook
+                        RunState.STOPPED -> Icons.Filled.Book
+                        RunState.STARTING, RunState.STOPPING, RunState.ERROR -> Icons.Filled.Book
+                    },
+                    contentDescription = snapshot.state.displayLabel(),
+                    tint = colors.onSurface,
+                    modifier = Modifier.size(22.dp),
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(

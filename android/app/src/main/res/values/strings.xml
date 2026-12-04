@@ -214,6 +214,10 @@
     <string name="extensions_action_install">Install</string>
     <string name="extensions_action_reinstall">Reinstall</string>
     <string name="extensions_action_update">Update</string>
+    <string name="extensions_update_all">Update</string>
+    <string name="extensions_update_none">All installed sources are up to date.</string>
+    <string name="extensions_update_done">Updated %1$d installed source(s).</string>
+    <string name="extensions_update_partial">Updated %1$d source(s); %2$d failed.</string>
     <string name="extensions_action_remove">Remove</string>
     <string name="extensions_action_installed">Installed</string>
     <string name="extensions_add">Add extension</string>

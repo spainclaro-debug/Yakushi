@@ -1,6 +1,8 @@
 package dev.spainclaro.tanoshi.ui.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -10,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
@@ -23,8 +26,6 @@ import androidx.compose.ui.unit.sp
 enum class ThemeMode(val id: String, val isDark: Boolean) {
     DARK("dark", true),
     LIGHT("light", false),
-    NORD("nord", true),
-    CATPPUCCIN("catppuccin", true),
     ;
 
     companion object {
@@ -124,99 +125,50 @@ private val LightColorScheme = lightColorScheme(
     surfaceContainerHighest = Color(0xFFE6DECC),
 )
 
-/**
- * Nord: Polar Night surfaces, Snow Storm text, Frost accents and Aurora green
- * as the tertiary colour. Source palette: nordtheme.com.
- */
-private val NordColorScheme = darkColorScheme(
-    primary = Color(0xFF88C0D0),
-    onPrimary = Color(0xFF2E3440),
-    primaryContainer = Color(0xFF434C5E),
-    onPrimaryContainer = Color(0xFFE5E9F0),
-    inversePrimary = Color(0xFF5E81AC),
-    secondary = Color(0xFF81A1C1),
-    onSecondary = Color(0xFF2E3440),
-    secondaryContainer = Color(0xFF3B4252),
-    onSecondaryContainer = Color(0xFFD8DEE9),
-    tertiary = Color(0xFFA3BE8C),
-    onTertiary = Color(0xFF2E3440),
-    tertiaryContainer = Color(0xFF3F4A38),
-    onTertiaryContainer = Color(0xFFE4EDDA),
-    background = Color(0xFF2E3440),
-    onBackground = Color(0xFFECEFF4),
-    surface = Color(0xFF2E3440),
-    onSurface = Color(0xFFECEFF4),
-    surfaceVariant = Color(0xFF3B4252),
-    onSurfaceVariant = Color(0xFFD8DEE9),
-    surfaceTint = Color(0xFF88C0D0),
-    inverseSurface = Color(0xFFECEFF4),
-    inverseOnSurface = Color(0xFF2E3440),
-    error = Color(0xFFBF616A),
-    onError = Color(0xFF2E3440),
-    errorContainer = Color(0xFF4A3138),
-    onErrorContainer = Color(0xFFFFD9DC),
-    outline = Color(0xFF616E88),
-    outlineVariant = Color(0xFF434C5E),
-    scrim = Color(0xFF000000),
-    surfaceBright = Color(0xFF434C5E),
-    surfaceDim = Color(0xFF232831),
-    surfaceContainerLowest = Color(0xFF232831),
-    surfaceContainerLow = Color(0xFF2A303C),
-    surfaceContainer = Color(0xFF333A47),
-    surfaceContainerHigh = Color(0xFF3B4252),
-    surfaceContainerHighest = Color(0xFF434C5E),
-)
-
-/**
- * Catppuccin Mocha: base/mantle/crust surfaces with mauve, blue and peach
- * accents. Source palette: catppuccin.com (Mocha flavour).
- */
-private val CatppuccinColorScheme = darkColorScheme(
-    primary = Color(0xFFCBA6F7),
-    onPrimary = Color(0xFF1E1E2E),
-    primaryContainer = Color(0xFF453C63),
-    onPrimaryContainer = Color(0xFFE9D8FF),
-    inversePrimary = Color(0xFF9A6ED4),
-    secondary = Color(0xFF89B4FA),
-    onSecondary = Color(0xFF1E1E2E),
-    secondaryContainer = Color(0xFF313D5E),
-    onSecondaryContainer = Color(0xFFD6E3FF),
-    tertiary = Color(0xFFFAB387),
-    onTertiary = Color(0xFF1E1E2E),
-    tertiaryContainer = Color(0xFF4A3A2E),
-    onTertiaryContainer = Color(0xFFFFE0CB),
-    background = Color(0xFF1E1E2E),
-    onBackground = Color(0xFFCDD6F4),
-    surface = Color(0xFF1E1E2E),
-    onSurface = Color(0xFFCDD6F4),
-    surfaceVariant = Color(0xFF313244),
-    onSurfaceVariant = Color(0xFFA6ADC8),
-    surfaceTint = Color(0xFFCBA6F7),
-    inverseSurface = Color(0xFFCDD6F4),
-    inverseOnSurface = Color(0xFF1E1E2E),
-    error = Color(0xFFF38BA8),
-    onError = Color(0xFF1E1E2E),
-    errorContainer = Color(0xFF4A2B38),
-    onErrorContainer = Color(0xFFFFD9E1),
-    outline = Color(0xFF6C7086),
-    outlineVariant = Color(0xFF45475A),
-    scrim = Color(0xFF000000),
-    surfaceBright = Color(0xFF45475A),
-    surfaceDim = Color(0xFF11111B),
-    surfaceContainerLowest = Color(0xFF11111B),
-    surfaceContainerLow = Color(0xFF181825),
-    surfaceContainer = Color(0xFF232336),
-    surfaceContainerHigh = Color(0xFF313244),
-    surfaceContainerHighest = Color(0xFF45475A),
-)
+/** Neutral frosted-glass palette: no warm/brown accent colors. */
+private fun monochromeScheme(base: ColorScheme, dark: Boolean): ColorScheme {
+    val accent = if (dark) Color(0xFFE8EDF2) else Color(0xFF343A40)
+    val onAccent = if (dark) Color(0xFF111417) else Color(0xFFFFFFFF)
+    val accentContainer = if (dark) Color(0xFF30363D) else Color(0xFFDCE2E8)
+    val onAccentContainer = if (dark) Color(0xFFF2F5F8) else Color(0xFF1B2025)
+    return base.copy(
+        primary = accent,
+        onPrimary = onAccent,
+        primaryContainer = accentContainer,
+        onPrimaryContainer = onAccentContainer,
+        inversePrimary = if (dark) Color(0xFF5E666F) else Color(0xFFB7BEC6),
+        secondary = if (dark) Color(0xFFC5CDD5) else Color(0xFF5B626A),
+        onSecondary = if (dark) Color(0xFF15191D) else Color(0xFFFFFFFF),
+        secondaryContainer = if (dark) Color(0xFF2A3037) else Color(0xFFD3D9DF),
+        onSecondaryContainer = if (dark) Color(0xFFEDF1F5) else Color(0xFF20252A),
+        tertiary = if (dark) Color(0xFFB8C1CA) else Color(0xFF6A7179),
+        onTertiary = if (dark) Color(0xFF15191D) else Color(0xFFFFFFFF),
+        tertiaryContainer = if (dark) Color(0xFF262C33) else Color(0xFFC9D0D7),
+        onTertiaryContainer = if (dark) Color(0xFFE9EDF1) else Color(0xFF24292E),
+        background = if (dark) Color(0xFF0F1113) else Color(0xFFF5F7FA),
+        onBackground = if (dark) Color(0xFFE8EDF2) else Color(0xFF171A1D),
+        surface = Color.Transparent,
+        onSurface = if (dark) Color(0xFFE8EDF2) else Color(0xFF171A1D),
+        surfaceVariant = if (dark) Color(0xFF2A3036) else Color(0xFFE2E7EC),
+        onSurfaceVariant = if (dark) Color(0xFFADB6BF) else Color(0xFF4A525A),
+        surfaceTint = accent,
+        inverseSurface = if (dark) Color(0xFFE8EDF2) else Color(0xFF1B2025),
+        inverseOnSurface = if (dark) Color(0xFF1B2025) else Color(0xFFE8EDF2),
+        outline = if (dark) Color(0xFF59626C) else Color(0xFF7C858E),
+        outlineVariant = if (dark) Color(0xFF303840) else Color(0xFFD2D8DE),
+        surfaceBright = if (dark) Color(0xFF3A424A) else Color(0xFFFFFFFF),
+        surfaceDim = if (dark) Color(0xFF0C0E10) else Color(0xFFDDE2E7),
+        surfaceContainerLowest = if (dark) Color(0xFF0B0D0F) else Color(0xFFFFFFFF),
+        surfaceContainerLow = if (dark) Color(0xFF14171A) else Color(0xFFF0F3F6),
+        surfaceContainer = if (dark) Color(0xFF1A1E22) else Color(0xFFE9EDF1),
+        surfaceContainerHigh = if (dark) Color(0xFF22272C) else Color(0xFFE2E7EC),
+        surfaceContainerHighest = if (dark) Color(0xFF2A3036) else Color(0xFFDCE2E8),
+    )
+}
 
 /** Resolves the Material3 scheme for a theme mode (also used by the picker swatches). */
-internal fun colorSchemeFor(mode: ThemeMode): ColorScheme = when (mode) {
-    ThemeMode.DARK -> DarkColorScheme
-    ThemeMode.LIGHT -> LightColorScheme
-    ThemeMode.NORD -> NordColorScheme
-    ThemeMode.CATPPUCCIN -> CatppuccinColorScheme
-}
+internal fun colorSchemeFor(mode: ThemeMode): ColorScheme =
+    monochromeScheme(if (mode.isDark) DarkColorScheme else LightColorScheme, mode.isDark)
 
 /** Accent colours for the server lifecycle badge. */
 object TanoshiStatusColors {
@@ -271,14 +223,37 @@ val TanoshiMonoTextStyle: TextStyle = TextStyle(
     lineHeight = 17.sp,
 )
 
+private val TanoshiShapes = Shapes(
+    extraSmall = RoundedCornerShape(12.dp),
+    small = RoundedCornerShape(16.dp),
+    medium = RoundedCornerShape(22.dp),
+    large = RoundedCornerShape(28.dp),
+    extraLarge = RoundedCornerShape(32.dp),
+)
+
 @Composable
 fun TanoshiTheme(
     mode: ThemeMode = ThemeMode.DARK,
     content: @Composable () -> Unit,
 ) {
+    val base = colorSchemeFor(mode)
+    // Translucent Material surfaces turn every Card/Scaffold/content surface
+    // into part of the frosted shell over the ambient background.
+    val glassScheme = base.copy(
+        background = Color.Transparent,
+        surface = Color.Transparent,
+        surfaceVariant = base.surfaceVariant.copy(alpha = 0.34f),
+        surfaceContainerLowest = base.surfaceContainerLowest.copy(alpha = 0.42f),
+        surfaceContainerLow = base.surfaceContainerLow.copy(alpha = 0.48f),
+        surfaceContainer = base.surfaceContainer.copy(alpha = 0.54f),
+        surfaceContainerHigh = base.surfaceContainerHigh.copy(alpha = 0.60f),
+        surfaceContainerHighest = base.surfaceContainerHighest.copy(alpha = 0.68f),
+        outlineVariant = base.outlineVariant.copy(alpha = 0.35f),
+    )
     MaterialTheme(
-        colorScheme = colorSchemeFor(mode),
+        colorScheme = glassScheme,
         typography = TanoshiTypography,
+        shapes = TanoshiShapes,
         content = content,
     )
 }

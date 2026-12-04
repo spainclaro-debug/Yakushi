@@ -161,6 +161,12 @@ apply_patch "$HERE/patches/0030-web-ui-release-version-1614.patch"
 apply_patch "$HERE/patches/0031-web-ui-reader-lock-scroll.patch"
 apply_patch "$HERE/patches/0032-web-ui-reader-swipe-pages.patch"
 apply_patch "$HERE/patches/0033-web-ui-release-version-1615.patch"
+# Web UI: Polaroid-style manga cards.
+apply_patch "$HERE/patches/0034-web-ui-polaroid-cards.patch"
+apply_patch "$HERE/patches/0035-web-ui-polaroid-shorter.patch"
+apply_patch "$HERE/patches/0036-web-ui-polaroid-tune.patch"
+apply_patch "$HERE/patches/0037-web-ui-grid-gaps.patch"
+apply_patch "$HERE/patches/0038-web-ui-release-version-1616.patch"
 say "applying Android app patches"
 apply_patch "$HERE/patches/0001-android-app.patch"
 # The extension loader is a new source file; `git diff` cannot carry it, so the

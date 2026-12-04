@@ -1,0 +1,61 @@
+--- a/crates/tanoshi-web/static/css/styles.scss
++++ b/crates/tanoshi-web/static/css/styles.scss
+@@ -2347,3 +2347,58 @@
+ body:has(#this) {
+     overflow-x: hidden;
+ }
++
++/* Polaroid-style manga card: thick glass frame, a compact 3:4 photo and a
++   caption strip below. The blurred cover backdrop is preserved. */
++.manga-cover {
++    padding: 0.68rem 0.68rem 0.35rem !important;
++    gap: 0;
++    background: color-mix(
++        in srgb,
++        var(--card-glass-background) 58%,
++        transparent
++    ) !important;
++}
++
++.manga-cover > img {
++    width: 100% !important;
++    height: auto !important;
++    aspect-ratio: 3 / 4 !important;
++    object-fit: cover !important;
++    border: 1px solid var(--card-glass-border) !important;
++    border-radius: 0.7rem !important;
++    margin: 0 !important;
++}
++
++.manga-cover .unread-badge {
++    top: 0.95rem;
++    right: 0.95rem;
++    z-index: 5;
++}
++
++/* Polaroid caption is part of the frame, not a separate full-width block. */
++.manga-cover .title {
++    flex: 0 0 auto;
++    width: 100%;
++    min-height: 3.1rem;
++    margin-top: 0.45rem;
++    padding: 0.42rem 0.12rem 0.5rem !important;
++    background: transparent !important;
++    border-top: none !important;
++    border-radius: 0 !important;
++    backdrop-filter: none !important;
++    -webkit-backdrop-filter: none !important;
++}
++
++.manga-cover .title span {
++    -webkit-line-clamp: 2;
++    font-size: 0.95rem;
++    line-height: 1.2;
++    padding: 0 0.15rem;
++}
++
++/* Keep the frame radius clean around the inner photo/caption. */
++.manga-cover > img + .title {
++    border-bottom-left-radius: 0 !important;
++    border-bottom-right-radius: 0 !important;
++}

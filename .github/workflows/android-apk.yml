@@ -76,8 +76,8 @@ jobs:
             CODE=$((MAJOR * 10000 + MINOR * 100 + PATCH))
             # This release must install over the 0.16.20-beta test builds
             # (versionCode 1620), so keep the tag-following name but use 1621.
-            if [[ "$GITHUB_REF_NAME" == "android-v0.16.15" ]]; then
-              CODE=1628
+            if [[ "$GITHUB_REF_NAME" == "android-v0.16.16" ]]; then
+              CODE=1654
             fi
           fi
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
@@ -98,8 +98,8 @@ jobs:
           APK_DATE: ${{ steps.version.outputs.apk_date }}
         run: |
           chmod +x ./gradlew
-          NAME="${APP_VERSION_NAME:-0.16.15}"
-          CODE="${APP_VERSION_CODE:-1628}"
+          NAME="${APP_VERSION_NAME:-0.16.16}"
+          CODE="${APP_VERSION_CODE:-1654}"
           YASHI_NAME="${YASHI_VERSION_NAME:-0.6.0-beta}"
           YASHI_CODE="${YASHI_VERSION_CODE:-600}"
           ./gradlew :app:assembleDebug :yashi:assembleDebug --no-daemon --stacktrace \
@@ -126,12 +126,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
-          NOTES="Yakushi Server 0.16.15 is the standalone arm64-v8a Android app that bundles and runs the Yakushi manga server (no Termux), re-released together with **Yashi 0.6.0-beta**. Yashi is the companion Android client with a dedicated full-screen viewer: edge-to-edge, system status/navigation bars hidden, no Chrome/Custom Tabs toolbar, a plain default WebView with no injected CSS/JS, and no floating overlay (system Back returns to Yashi). Its home screen keeps address bar + Go, history, saved servers with edit/delete, QR scanning, local LAN discovery, System/Dark/Light theme, clear data, and SERVER_URL deep links from the Yakushi server app. The server app is unchanged from 0.16.11 (web reader 0.15.1, manga topbar title removed, Open in app downloads/launches Yashi). Install: download yakushi-server-release-<date>.apk and/or yashi-client-beta-<version>-<date>.apk; sideload them. Existing Yakushi installs update from Settings -> Updates. See android/CHANGELOG.md and README.md for details."
+          NOTES="Yakushi Server 0.16.16 is the standalone arm64-v8a Android app that bundles and runs the Yakushi manga server (no Termux), re-released together with **Yashi 0.6.0-beta**. Yashi is the companion Android client with a dedicated full-screen viewer: edge-to-edge, system status/navigation bars hidden, no Chrome/Custom Tabs toolbar, a plain default WebView with no injected CSS/JS, and no floating overlay (system Back returns to Yashi). Its home screen keeps address bar + Go, history, saved servers with edit/delete, QR scanning, local LAN discovery, System/Dark/Light theme, clear data, and SERVER_URL deep links from the Yakushi server app. The server app is unchanged from 0.16.11 (web reader 0.15.1, manga topbar title removed, Open in app downloads/launches Yashi). Install: download yakushi-server-release-<date>.apk and/or yashi-client-beta-<version>-<date>.apk; sideload them. Existing Yakushi installs update from Settings -> Updates. See android/CHANGELOG.md and README.md for details."
           APK_DIR=android/app/build/outputs/apk/debug
           YASHI_DIR=android/yashi/build/outputs/apk/debug
           gh release create "$TAG" \
             "$APK_DIR"/yakushi-server-release-*.apk \
             "$YASHI_DIR"/yashi-client-beta-*.apk \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Yakushi Server 0.16.15 + Yashi 0.6.0-beta" \
+            --title "Yakushi Server 0.16.16 + Yashi 0.6.0-beta" \
             --notes "$NOTES"

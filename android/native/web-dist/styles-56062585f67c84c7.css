@@ -2070,3 +2070,111 @@ body.dark .manga-cover::before {
 body:has(#this) {
   overflow-x: hidden;
 }
+
+/* Polaroid-style manga card: thick glass frame, a compact 3:4 photo and a
+   caption strip below. The blurred cover backdrop is preserved. */
+.manga-cover {
+  padding: 0.68rem 0.68rem 0.35rem !important;
+  gap: 0;
+  background: color-mix(in srgb, var(--card-glass-background) 58%, transparent) !important;
+}
+
+.manga-cover > img {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 3/4 !important;
+  object-fit: cover !important;
+  border: 1px solid var(--card-glass-border) !important;
+  border-radius: 0.7rem !important;
+  margin: 0 !important;
+}
+
+.manga-cover .unread-badge {
+  top: 0.95rem;
+  right: 0.95rem;
+  z-index: 5;
+}
+
+/* Polaroid caption is part of the frame, not a separate full-width block. */
+.manga-cover .title {
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 3.1rem;
+  margin-top: 0.45rem;
+  padding: 0.42rem 0.12rem 0.5rem !important;
+  background: transparent !important;
+  border-top: none !important;
+  border-radius: 0 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.manga-cover .title span {
+  -webkit-line-clamp: 2;
+  font-size: 0.95rem;
+  line-height: 1.2;
+  padding: 0 0.15rem;
+}
+
+/* Keep the frame radius clean around the inner photo/caption. */
+.manga-cover > img + .title {
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+/* Shorter Polaroid: 4:5 photo and a compact caption strip. */
+.manga-cover {
+  padding: 0.55rem 0.55rem 0.18rem !important;
+}
+
+.manga-cover > img {
+  aspect-ratio: 4/5 !important;
+  border-radius: 0.6rem !important;
+}
+
+.manga-cover .title {
+  min-height: 2.3rem !important;
+  margin-top: 0.18rem !important;
+  padding: 0.2rem 0.08rem 0.22rem !important;
+}
+
+.manga-cover .title span {
+  font-size: 0.9rem !important;
+  line-height: 1.15 !important;
+}
+
+/* Final Polaroid sizing: slightly shorter photo, a little more caption
+   breathing room so it no longer feels cramped. */
+.manga-cover > img {
+  aspect-ratio: 5/6 !important;
+}
+
+.manga-cover {
+  padding: 0.55rem 0.55rem 0.28rem !important;
+}
+
+.manga-cover .title {
+  min-height: 2.15rem !important;
+  margin-top: 0.28rem !important;
+  padding: 0.28rem 0.12rem 0.3rem !important;
+}
+
+.manga-cover .title span {
+  font-size: 0.9rem !important;
+  line-height: 1.18 !important;
+}
+
+/* Clear gutters between Polaroid cards on every grid (catalogue + library). */
+.manga-grid {
+  gap: 1.35rem !important;
+  column-gap: 1.35rem !important;
+  row-gap: 1.35rem !important;
+}
+
+@media (max-width: 768px) {
+  .manga-grid {
+    gap: 1rem !important;
+    column-gap: 1rem !important;
+    row-gap: 1rem !important;
+  }
+}

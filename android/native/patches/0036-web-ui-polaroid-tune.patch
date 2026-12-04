@@ -1,0 +1,27 @@
+--- a/crates/tanoshi-web/static/css/styles.scss
++++ b/crates/tanoshi-web/static/css/styles.scss
+@@ -2423,3 +2423,24 @@
+     font-size: 0.9rem !important;
+     line-height: 1.15 !important;
+ }
++
++/* Final Polaroid sizing: slightly shorter photo, a little more caption
++   breathing room so it no longer feels cramped. */
++.manga-cover > img {
++    aspect-ratio: 5 / 6 !important;
++}
++
++.manga-cover {
++    padding: 0.55rem 0.55rem 0.28rem !important;
++}
++
++.manga-cover .title {
++    min-height: 2.15rem !important;
++    margin-top: 0.28rem !important;
++    padding: 0.28rem 0.12rem 0.3rem !important;
++}
++
++.manga-cover .title span {
++    font-size: 0.9rem !important;
++    line-height: 1.18 !important;
++}

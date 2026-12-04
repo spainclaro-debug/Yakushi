@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,11 +58,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -72,7 +77,12 @@ import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import dev.spainclaro.tanoshi.R
 import dev.spainclaro.tanoshi.server.RunState
 import dev.spainclaro.tanoshi.server.ServerSnapshot
+import dev.spainclaro.tanoshi.ui.components.GlassPillButton
+import dev.spainclaro.tanoshi.ui.components.GlassPillColors
+import dev.spainclaro.tanoshi.ui.components.GlassPillVariant
 import dev.spainclaro.tanoshi.ui.components.ServerStatusCard
+import dev.spainclaro.tanoshi.ui.theme.glassButton
+import dev.spainclaro.tanoshi.ui.theme.glassSurface
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.util.Collections
@@ -149,88 +159,33 @@ fun ServerScreen(
             .padding(horizontal = 20.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = stringResource(R.string.server_title),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Text(
-                text = stringResource(R.string.server_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
         ServerStatusCard(snapshot = snapshot)
 
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            ),
-        ) {
-            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-                Text(
-                    text = stringResource(R.string.server_url_label),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = url,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
-                    IconButton(
-                        onClick = {
-                            copyToClipboard(context, "Tanoshi server URL", url)
-                            onShowMessage(context.getString(R.string.server_url_copied))
-                        },
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.ContentCopy,
-                            contentDescription = stringResource(R.string.server_copy_url),
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-            }
-        }
-
-        LifecycleButton(state = snapshot.state, onStart = onStart, onStop = onStop)
-
-        OutlinedButton(
-            onClick = { openExternalBrowser(context, url, onShowMessage) },
-            enabled = running,
-            shape = RoundedCornerShape(16.dp),
+        Row(
             modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = Icons.Filled.OpenInBrowser,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
+            ActionGlassButton(
+                icon = Icons.Filled.OpenInBrowser,
+                label = stringResource(R.string.server_open_in_browser),
+                enabled = running,
+                onClick = { openExternalBrowser(context, url, onShowMessage) },
+                modifier = Modifier.weight(1f),
             )
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.server_open_in_browser))
-        }
-
-        OutlinedButton(
-            onClick = onOpenInApp,
-            enabled = running,
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Web,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
+            LifecycleButton(
+                state = snapshot.state,
+                onStart = onStart,
+                onStop = onStop,
+                modifier = Modifier.weight(1f),
             )
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.server_open_in_app))
+            ActionGlassButton(
+                icon = Icons.Filled.Web,
+                label = stringResource(R.string.server_open_in_app),
+                enabled = running,
+                onClick = onOpenInApp,
+                modifier = Modifier.weight(1f),
+            )
         }
 
         if (snapshot.state == RunState.ERROR) {
@@ -261,83 +216,65 @@ fun ServerScreen(
 }
 
 @Composable
+private fun ActionGlassButton(
+    icon: ImageVector,
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    GlassPillButton(
+        text = label,
+        onClick = onClick,
+        modifier = modifier,
+        variant = GlassPillVariant.Secondary,
+        enabled = enabled,
+        icon = icon,
+    )
+}
+
+@Composable
 private fun LifecycleButton(
     state: RunState,
     onStart: () -> Unit,
     onStop: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(18.dp)
-    val buttonModifier = Modifier
-        .fillMaxWidth()
-        .height(58.dp)
-
-    when (state) {
-        RunState.STOPPED, RunState.ERROR -> Button(
-            onClick = onStart,
-            shape = shape,
-            modifier = buttonModifier,
-        ) {
-            Icon(Icons.Filled.PlayArrow, contentDescription = null)
-            Spacer(Modifier.width(10.dp))
-            Text(
-                text = stringResource(R.string.server_start),
-                style = MaterialTheme.typography.titleMedium,
-            )
-        }
-
-        RunState.STARTING -> Button(
-            onClick = {},
-            enabled = false,
-            shape = shape,
-            modifier = buttonModifier,
-        ) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(18.dp),
-                strokeWidth = 2.dp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.width(10.dp))
-            Text(
-                text = stringResource(R.string.server_starting),
-                style = MaterialTheme.typography.titleMedium,
-            )
-        }
-
-        RunState.STOPPING -> Button(
-            onClick = {},
-            enabled = false,
-            shape = shape,
-            modifier = buttonModifier,
-        ) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(18.dp),
-                strokeWidth = 2.dp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.width(10.dp))
-            Text(
-                text = stringResource(R.string.server_stopping),
-                style = MaterialTheme.typography.titleMedium,
-            )
-        }
-
-        RunState.RUNNING -> Button(
-            onClick = onStop,
-            shape = shape,
-            modifier = buttonModifier,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.error,
-                contentColor = MaterialTheme.colorScheme.onError,
-            ),
-        ) {
-            Icon(Icons.Filled.Stop, contentDescription = null)
-            Spacer(Modifier.width(10.dp))
-            Text(
-                text = stringResource(R.string.server_stop),
-                style = MaterialTheme.typography.titleMedium,
-            )
-        }
+    val loading = state == RunState.STARTING || state == RunState.STOPPING
+    val lifecycleColors = when (state) {
+        RunState.RUNNING, RunState.STOPPING -> GlassPillColors(
+            top = Color(0xFFF87171),
+            bottom = Color(0xFFDC2626),
+            glow = Color(0xFFEF4444),
+        )
+        RunState.STOPPED, RunState.ERROR, RunState.STARTING -> GlassPillColors(
+            top = Color(0xFF4ADE80),
+            bottom = Color(0xFF16A34A),
+            glow = Color(0xFF22C55E),
+        )
     }
+    val (label, icon) = when (state) {
+        RunState.RUNNING -> stringResource(R.string.server_stop) to Icons.Filled.Stop
+        RunState.STARTING -> stringResource(R.string.server_starting) to Icons.Filled.PlayArrow
+        RunState.STOPPING -> stringResource(R.string.server_stopping) to Icons.Filled.Stop
+        RunState.STOPPED, RunState.ERROR -> stringResource(R.string.server_start) to Icons.Filled.PlayArrow
+    }
+    GlassPillButton(
+        text = label,
+        onClick = {
+            when (state) {
+                RunState.RUNNING -> onStop()
+                RunState.STOPPED, RunState.ERROR -> onStart()
+                RunState.STARTING, RunState.STOPPING -> Unit
+            }
+        },
+        modifier = modifier,
+        variant = GlassPillVariant.Primary,
+        colors = lifecycleColors,
+        enabled = !loading,
+        icon = icon,
+        loading = loading,
+    )
 }
 
 @Composable
@@ -412,10 +349,9 @@ private fun ShareOnNetworkCard(
     }
 
     Card(
+        modifier = Modifier.fillMaxWidth().glassSurface(RoundedCornerShape(20.dp)),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        ),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
@@ -424,14 +360,9 @@ private fun ShareOnNetworkCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Filled.QrCode,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.server_share_title),
                     tint = MaterialTheme.colorScheme.primary,
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.server_share_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(28.dp),
                 )
             }
 

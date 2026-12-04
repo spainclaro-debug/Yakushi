@@ -256,6 +256,72 @@ class ExtensionsViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    /**
+     * Installs every installed source that has an available catalog update,
+     * sequentially, then reloads the running server once.
+     */
+    fun updateAll() {
+        val snapshot = _uiState.value
+        if (snapshot.busy) return
+        val updates = snapshot.installed
+            .filter { it.updateAvailable }
+            .mapNotNull { it.catalog }
+        if (updates.isEmpty()) {
+            _events.trySend(ExtensionsEvent.ShowMessage(string(R.string.extensions_update_none)))
+            return
+        }
+        viewModelScope.launch {
+            var succeeded = 0
+            val failed = mutableListOf<String>()
+            for (entry in updates) {
+                _uiState.update {
+                    it.copy(installingName = entry.name, installProgress = 0f, installError = null)
+                }
+                val result = withContext(Dispatchers.IO) {
+                    try {
+                        manager.install(entry) { downloaded, total ->
+                            val progress = if (total > 0L) {
+                                (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                            } else {
+                                null
+                            }
+                            _uiState.update { current -> current.copy(installProgress = progress) }
+                        }
+                    } catch (cancellation: CancellationException) {
+                        throw cancellation
+                    } catch (throwable: Throwable) {
+                        Result.failure(throwable)
+                    }
+                }
+                result.fold(
+                    onSuccess = { succeeded += 1 },
+                    onFailure = { error -> failed.add(entry.displayName) },
+                )
+            }
+
+            applyMutation {
+                _uiState.update {
+                    it.copy(installingName = null, installProgress = null)
+                }
+            }
+            if (failed.isEmpty()) {
+                _events.trySend(
+                    ExtensionsEvent.ShowMessage(
+                        string(R.string.extensions_update_done, succeeded),
+                    ),
+                )
+            } else {
+                val message = string(
+                    R.string.extensions_update_partial,
+                    succeeded,
+                    failed.size,
+                )
+                _uiState.update { it.copy(installError = message) }
+                _events.trySend(ExtensionsEvent.ShowMessage(message))
+            }
+        }
+    }
+
     /** Removes the user-installed copy; bundled copies are only disabled. */
     fun remove(extension: InstalledExtension) {
         if (_uiState.value.busy) return

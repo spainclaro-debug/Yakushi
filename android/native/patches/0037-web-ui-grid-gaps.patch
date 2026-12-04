@@ -1,0 +1,21 @@
+--- a/crates/tanoshi-web/static/css/styles.scss
++++ b/crates/tanoshi-web/static/css/styles.scss
+@@ -2444,3 +2444,18 @@
+     font-size: 0.9rem !important;
+     line-height: 1.18 !important;
+ }
++
++/* Clear gutters between Polaroid cards on every grid (catalogue + library). */
++.manga-grid {
++    gap: 1.35rem !important;
++    column-gap: 1.35rem !important;
++    row-gap: 1.35rem !important;
++}
++
++@media (max-width: 768px) {
++    .manga-grid {
++        gap: 1rem !important;
++        column-gap: 1rem !important;
++        row-gap: 1rem !important;
++    }
++}
