@@ -7,10 +7,10 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// Version can be overridden from CI (`-PappVersionName=0.16.14 -PappVersionCode=1625`)
+// Version can be overridden from CI (`-PappVersionName=0.16.15 -PappVersionCode=1628`)
 // so tagged Android releases always carry an increasing version automatically.
-val appVersionName: String = providers.gradleProperty("appVersionName").orElse("0.16.14").get()
-val appVersionCode: Int = providers.gradleProperty("appVersionCode").orElse("1625").get().toInt()
+val appVersionName: String = providers.gradleProperty("appVersionName").orElse("0.16.15").get()
+val appVersionCode: Int = providers.gradleProperty("appVersionCode").orElse("1628").get().toInt()
 
 // Sideload APK file name, e.g. yakushi-server-release-2026-11-14.apk.
 // CI passes -PapkDate=$(date -u +%F); local builds use the local date so the

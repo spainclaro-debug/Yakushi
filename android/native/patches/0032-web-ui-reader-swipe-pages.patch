@@ -1,0 +1,22 @@
+--- a/crates/tanoshi-web/src/reader.rs
++++ b/crates/tanoshi-web/src/reader.rs
+@@ -1150,14 +1150,12 @@
+             Direction::LeftToRight
+         );
+         let go_next = if next_on_swipe_left { dx < 0.0 } else { dx > 0.0 };
+-        let target = if go_next {
+-            self.next_chapter.get()
++        // Swipes move pages (the double-page helper accounts for spreads);
++        // go_to_* only advances to a neighbouring chapter at a boundary.
++        if go_next {
++            self.go_to_next_page();
+         } else {
+-            self.prev_chapter.get()
+-        };
+-        if let Some(chapter_id) = target {
+-            self.chapter_id.set_neq(chapter_id);
+-            window().scroll_to_with_x_and_y(0.0, 0.0);
++            self.go_to_prev_page();
+         }
+     }
+ 

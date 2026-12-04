@@ -2053,3 +2053,20 @@ body.dark .manga-cover::before {
     top: calc(env(safe-area-inset-top) + 3rem) !important;
   }
 }
+/* Reader: never pan horizontally. This removes the accidental side-shift and
+   keeps only vertical/diagonal scrolling. Horizontal swipes are handled by the
+   reader as chapter navigation only when Lock Scroll is disabled. */
+#this {
+  touch-action: pan-y;
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+#page-list {
+  touch-action: pan-y;
+  max-width: 100vw;
+}
+
+body:has(#this) {
+  overflow-x: hidden;
+}

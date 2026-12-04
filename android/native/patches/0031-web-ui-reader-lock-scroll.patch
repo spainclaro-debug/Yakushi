@@ -1,0 +1,235 @@
+--- a/crates/tanoshi-web/src/common/reader_settings.rs
++++ b/crates/tanoshi-web/src/common/reader_settings.rs
+@@ -101,6 +101,11 @@
+     pub background: Background,
+     pub fit: Fit,
+     pub tap_area: TapArea,
++    pub lock_scroll: bool,
++}
++
++fn default_lock_scroll() -> Mutable<bool> {
++    Mutable::new(true)
+ }
+ 
+ #[derive(Clone, Default, Serialize, Deserialize)]
+@@ -121,6 +126,8 @@
+     pub fit: Mutable<Fit>,
+     #[serde(default)]
+     pub tap_area: Mutable<TapArea>,
++    #[serde(default = "default_lock_scroll")]
++    pub lock_scroll: Mutable<bool>,
+ }
+ 
+ impl ReaderSettings {
+@@ -134,12 +141,16 @@
+             key = [key, manga_id.to_string()].join(":");
+         }
+ 
+-        let settings = local_storage()
+-            .get_item(&key)
+-            .ok()
+-            .flatten()
+-            .map(|settings| serde_json::from_str::<ReaderSettings>(&settings).unwrap_or_default())
++        let raw = local_storage().get_item(&key).ok().flatten();
++        let mut settings = raw
++            .as_deref()
++            .map(|settings| serde_json::from_str::<ReaderSettings>(settings).unwrap_or_default())
+             .unwrap_or_default();
++        if raw.is_none() {
++            // Derived Default would make the first-run toggle false; lock
++            // scroll is the safe default for a new reader.
++            settings.lock_scroll = Mutable::new(true);
++        }
+ 
+         Rc::new(ReaderSettings {
+             use_modal,
+@@ -169,6 +180,7 @@
+         self.background.replace(settings.background.get());
+         self.fit.replace(settings.fit.get());
+         self.tap_area.replace(settings.tap_area.get());
++        self.lock_scroll.replace(settings.lock_scroll.get());
+     }
+ 
+     /// Replace the reader options with the values stored in a layout preset.
+@@ -494,6 +506,45 @@
+         })
+     }
+ 
++    fn render_lock_scroll(settings: Rc<Self>) -> Dom {
++        html!("div", {
++            .style_signal("opacity", settings.reader_mode.signal_cloned().map(|mode| match mode {
++                ReaderMode::Continous => "0.55",
++                ReaderMode::Paged => "1",
++            }))
++            .children(&mut [
++                html!("label", {
++                    .style("margin", "0.5rem")
++                    .text("Lock Scroll")
++                }),
++                html!("div", {
++                    .class("reader-settings-row")
++                    .children(&mut [
++                        html!("button", {
++                            .style("width", "50%")
++                            .class_signal("active", settings.lock_scroll.signal_cloned())
++                            .text("Enable")
++                            .event(clone!(settings => move |_: events::Click| settings.lock_scroll.set_neq(true)))
++                        }),
++                        html!("button", {
++                            .style("width", "50%")
++                            .class_signal("active", settings.lock_scroll.signal_cloned().map(|x| !x))
++                            .text("Disable")
++                            .event(clone!(settings => move |_: events::Click| settings.lock_scroll.set_neq(false)))
++                        }),
++                    ])
++                }),
++                html!("div", {
++                    .style("font-size", "small")
++                    .style("margin-left", "0.5rem")
++                    .style("margin-bottom", "0.25rem")
++                    .style("opacity", "0.7")
++                    .text("Always on in Continuous/Webtoon mode")
++                })
++            ])
++        })
++    }
++
+     fn render_tap_area(settings: Rc<Self>) -> Dom {
+         html!("div", {
+             .children(&mut [
+@@ -533,7 +584,8 @@
+             let direction = self.direction.signal_cloned(),
+             let background = self.background.signal_cloned(),
+             let fit = self.fit.signal_cloned(),
+-            let tap_area = self.tap_area.signal_cloned() =>
++            let tap_area = self.tap_area.signal_cloned(),
++            let lock_scroll = self.lock_scroll.signal() =>
+ 
+             ReaderSettingSignal {
+                 use_modal: *use_modal,
+@@ -544,6 +596,7 @@
+                 background: *background,
+                 fit: *fit,
+                 tap_area: *tap_area,
++                lock_scroll: *lock_scroll,
+             }
+         }
+     }
+@@ -606,6 +659,7 @@
+                             Self::render_padding(settings.clone()),
+                             Self::render_display_mode(settings.clone()),
+                             Self::render_direction(settings.clone()),
++                            Self::render_lock_scroll(settings.clone()),
+                             Self::render_background(settings.clone()),
+                             Self::render_fit_screen(settings.clone()),
+                             Self::render_tap_area(settings),
+--- a/crates/tanoshi-web/src/reader.rs
++++ b/crates/tanoshi-web/src/reader.rs
+@@ -99,6 +99,8 @@
+     webtoon_checked: RefCell<bool>,
+     /// Last page index seen, used to mark chapters crossed while scrolling fast.
+     last_page_seen: RefCell<Option<usize>>,
++    /// Touch start position for horizontal swipe chapter navigation.
++    touch_start: RefCell<Option<(f64, f64)>>,
+ }
+ 
+ impl Reader {
+@@ -142,6 +144,7 @@
+             webtoon_mode: Mutable::new(false),
+             webtoon_checked: RefCell::new(false),
+             last_page_seen: RefCell::new(None),
++            touch_start: RefCell::new(None),
+         })
+     }
+ 
+@@ -1118,6 +1121,46 @@
+         })
+     }
+ 
++    /// Continuous/webtoon always lock scrolling; otherwise the reader setting
++    /// decides whether horizontal movement is ignored.
++    fn scroll_is_locked(&self) -> bool {
++        matches!(self.reader_settings.reader_mode.get(), ReaderMode::Continous)
++            || self.webtoon_mode.get()
++            || self.reader_settings.lock_scroll.get()
++    }
++
++    fn begin_touch(&self, x: f64, y: f64) {
++        *self.touch_start.borrow_mut() = Some((x, y));
++    }
++
++    fn finish_touch(&self, x: f64, y: f64) {
++        let Some((start_x, start_y)) = self.touch_start.borrow_mut().take() else {
++            return;
++        };
++        let dx = x - start_x;
++        let dy = y - start_y;
++
++        // Vertical or diagonal gestures are scrolling, never chapter changes.
++        if self.scroll_is_locked() || dx.abs() < 60.0 || dx.abs() <= dy.abs() * 1.2 {
++            return;
++        }
++
++        let next_on_swipe_left = matches!(
++            self.reader_settings.direction.get(),
++            Direction::LeftToRight
++        );
++        let go_next = if next_on_swipe_left { dx < 0.0 } else { dx > 0.0 };
++        let target = if go_next {
++            self.next_chapter.get()
++        } else {
++            self.prev_chapter.get()
++        };
++        if let Some(chapter_id) = target {
++            self.chapter_id.set_neq(chapter_id);
++            window().scroll_to_with_x_and_y(0.0, 0.0);
++        }
++    }
++
+     fn go_to_next_page(&self) {
+         if let Some(next_page) = self.next_page.get() {
+             self.current_page.set_neq(next_page);
+@@ -1664,6 +1707,19 @@
+             .event_with_options(&EventOptions::preventable(), |e: events::ContextMenu| {
+                 e.prevent_default();
+             })
++            .event_with_options(&EventOptions::preventable(), clone!(this => move |e: events::TouchStart| {
++                if let Some(touch) = e.touches().next() {
++                    this.begin_touch(touch.client_x() as f64, touch.client_y() as f64);
++                }
++            }))
++            .event_with_options(&EventOptions::preventable(), clone!(this => move |e: events::TouchEnd| {
++                if let Some(touch) = e.changed_touches().next() {
++                    this.finish_touch(touch.client_x() as f64, touch.client_y() as f64);
++                }
++            }))
++            .event_with_options(&EventOptions::preventable(), clone!(this => move |_: events::TouchCancel| {
++                *this.touch_start.borrow_mut() = None;
++            }))
+             .future(this.current_page.signal().for_each(clone!(this => move |page| {
+                 Self::update_page_read(this.clone(), page);
+ 
+--- a/crates/tanoshi-web/static/css/styles.scss
++++ b/crates/tanoshi-web/static/css/styles.scss
+@@ -2329,3 +2329,21 @@
+         top: calc(env(safe-area-inset-top) + 3rem) !important;
+     }
+ }
++
++/* Reader: never pan horizontally. This removes the accidental side-shift and
++   keeps only vertical/diagonal scrolling. Horizontal swipes are handled by the
++   reader as chapter navigation only when Lock Scroll is disabled. */
++#this {
++    touch-action: pan-y;
++    overflow-x: hidden;
++    max-width: 100vw;
++}
++
++#page-list {
++    touch-action: pan-y;
++    max-width: 100vw;
++}
++
++body:has(#this) {
++    overflow-x: hidden;
++}

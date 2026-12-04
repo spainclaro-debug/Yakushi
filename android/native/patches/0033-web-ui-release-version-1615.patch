@@ -1,0 +1,11 @@
+--- a/crates/tanoshi-web/src/settings.rs
++++ b/crates/tanoshi-web/src/settings.rs
+@@ -770,7 +770,7 @@
+                                 .style("font-size", "small")
+                                 // Display the GitHub release version, not the
+                                 // internal Tanoshi server crate version.
+-                                .text("v0.16.14")
++                                .text("v0.16.15")
+                             })
+                         ])
+                     })),

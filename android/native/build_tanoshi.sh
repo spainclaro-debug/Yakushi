@@ -157,6 +157,10 @@ apply_patch "$HERE/patches/0028-web-ui-cover-glass-bg.patch"
 apply_patch "$HERE/patches/0029-web-ui-source-filter-glass.patch"
 # Web UI: settings footer release version.
 apply_patch "$HERE/patches/0030-web-ui-release-version-1614.patch"
+# Web UI: reader lock-scroll setting and horizontal page swipes.
+apply_patch "$HERE/patches/0031-web-ui-reader-lock-scroll.patch"
+apply_patch "$HERE/patches/0032-web-ui-reader-swipe-pages.patch"
+apply_patch "$HERE/patches/0033-web-ui-release-version-1615.patch"
 say "applying Android app patches"
 apply_patch "$HERE/patches/0001-android-app.patch"
 # The extension loader is a new source file; `git diff` cannot carry it, so the
