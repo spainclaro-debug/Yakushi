@@ -167,6 +167,8 @@ apply_patch "$HERE/patches/0035-web-ui-polaroid-shorter.patch"
 apply_patch "$HERE/patches/0036-web-ui-polaroid-tune.patch"
 apply_patch "$HERE/patches/0037-web-ui-grid-gaps.patch"
 apply_patch "$HERE/patches/0038-web-ui-release-version-1616.patch"
+# Login: Enter submits login, and usernames are case-insensitive.
+apply_patch "$HERE/patches/0039-login-enter-case-insensitive.patch"
 say "applying Android app patches"
 apply_patch "$HERE/patches/0001-android-app.patch"
 # The extension loader is a new source file; `git diff` cannot carry it, so the

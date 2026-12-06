@@ -1,0 +1,78 @@
+--- a/crates/tanoshi-web/src/login.rs
++++ b/crates/tanoshi-web/src/login.rs
+@@ -100,6 +100,7 @@
+                 .style("display", "flex")
+                 .style("justify-content", "flex-end")
+                 .child(html!("button", {
++                    .attr("type", "button")
+                     .text("Create Account")
+                     .event_with_options(&EventOptions::preventable(), clone!(login, app => move |e: events::Click| {
+                         e.prevent_default();
+@@ -121,6 +122,7 @@
+                         .style("gap", "0.5rem")
+                         .children(&mut [
+                             html!("button", {
++                    .attr("type", "button")
+                                 .text("Register")
+                                 .event_with_options(&EventOptions::preventable(), clone!(login => move |e: events::Click| {
+                                     e.prevent_default();
+@@ -128,6 +130,7 @@
+                                 }))
+                             }),
+                             html!("button", {
++                    .attr("type", "button")
+                                 .text("Login")
+                                 .event_with_options(&EventOptions::preventable(), clone!(login, app => move |e: events::Click| {
+                                     e.prevent_default();
+@@ -142,6 +145,7 @@
+                         .style("gap", "0.5rem")
+                         .children(&mut [
+                             html!("button", {
++                    .attr("type", "button")
+                                 .text("Cancel")
+                                 .event_with_options(&EventOptions::preventable(), clone!(login => move |e: events::Click| {
+                                     e.prevent_default();
+@@ -149,6 +153,7 @@
+                                 }))
+                             }),
+                             html!("button", {
++                    .attr("type", "button")
+                                 .text("Create Account")
+                                 .event_with_options(&EventOptions::preventable(), clone!(login, app => move |e: events::Click| {
+                                     e.prevent_default();
+@@ -210,11 +215,21 @@
+                 html!("form", {
+                     .style("display", "flex")
+                     .style("flex-direction", "column")
+-                    .event_with_options(&EventOptions::preventable(), |e: events::KeyDown| {
+-                        if e.key() == "enter" {
++                    .event_with_options(&EventOptions::preventable(), clone!(login, app => move |e: events::KeyDown| {
++                        if e.key() == "Enter" || e.key() == "enter" {
+                             e.prevent_default();
++                            let activated = app
++                                .server_status
++                                .get_cloned()
++                                .map(|status| status.activated)
++                                .unwrap_or(false);
++                            if activated {
++                                Self::login(login.clone(), app.clone());
++                            } else {
++                                Self::register(login.clone(), app.clone(), true);
++                            }
+                         }
+-                    })
++                    }))
+                     .children(&mut [
+                         html!("input" => HtmlInputElement, {
+                             .attr("type", "username")
+--- a/crates/tanoshi/src/infrastructure/domain/repositories/user.rs
++++ b/crates/tanoshi/src/infrastructure/domain/repositories/user.rs
+@@ -132,7 +132,7 @@
+     }
+ 
+     async fn get_user_by_username(&self, username: String) -> Result<User, UserRepositoryError> {
+-        let row = sqlx::query(r#"SELECT * FROM user WHERE username = ?"#)
++        let row = sqlx::query(r#"SELECT * FROM user WHERE username = ? COLLATE NOCASE"#)
+             .bind(&username)
+             .fetch_one(self.pool.read())
+             .await?;
