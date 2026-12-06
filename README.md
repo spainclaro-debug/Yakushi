@@ -14,8 +14,30 @@ terminal install.
 
 ---
 
+## Yashi standalone — 0.2.0-beta released
+
+**Yashi** is the standalone sibling of Yakushi: the manga engine and web UI
+packaged into a single Android app. There is no separate server app to install,
+no Termux and no accounts/login — it runs locally on the phone and opens the
+manga reader directly. It uses the same Tanoshi/Yakushi engine and prebuilt
+extension catalog, so existing sources and data work the same way.
+
+- **Repository:** <https://github.com/spainclaro-debug/Yashi-Android>
+- **Direct APK download (arm64, Android 8.0+):**
+  <https://github.com/spainclaro-debug/Yashi-Android/releases/download/beta-0.2.0/yashi-standalone-release-2026-12-06.apk>
+- **Release notes:** <https://github.com/spainclaro-debug/Yashi-Android/releases/tag/beta-0.2.0>
+
+**0.2.0-beta** is the first beta: it works on fresh devices with no other app
+installed, fixes the paged and continuous reader (Fit modes and page turning),
+centers the reader/migration/category dialogs, lists migration sources
+alphabetically, adds a compact tablet navigation rail, highlights the active
+toggle options, and keeps a daily automatic backup of the library in Downloads.
+Install by sideloading the APK (package `com.yakushiandroid.android` — it
+installs alongside the Yakushi server app).
+
 ## Contents
 
+- [Yashi standalone — 0.2.0-beta released](#yashi-standalone--020-beta-released)
 - [What Yakushi is](#what-yakushi-is)
 - [Yashi client app](#yashi-client-app)
 - [What's new in 0.16.12](#whats-new-in-01612)
