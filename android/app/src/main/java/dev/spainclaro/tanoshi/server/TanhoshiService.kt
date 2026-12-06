@@ -23,7 +23,9 @@ import java.io.BufferedReader
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.InetSocketAddress
 import java.net.Proxy
+import java.net.ServerSocket
 import java.net.URL
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -496,15 +498,55 @@ class TanhoshiService : Service() {
         }
         val home = AppPaths.home(app)
         home.mkdirs()
+        // Another local server may already own the configured port (for
+        // example the Yashi standalone app's bundled engine, or a second
+        // instance of this app). Pick a free loopback port instead of failing
+        // to bind, and persist it so retries/restarts use the same port.
+        val requestedPort = ConfigManager.currentPort(app)
+        val port = if (isPortFree(requestedPort)) {
+            requestedPort
+        } else {
+            val replacement = findFreePort(excluding = requestedPort)
+            runCatching { ConfigManager.setPort(app, replacement) }
+            Log.i(
+                TAG,
+                "Port $requestedPort is already in use; starting the server on free port $replacement",
+            )
+            replacement
+        }
         return LaunchSpec(
             binary = binary,
             home = home,
             filesDir = app.filesDir,
             nativeLibraryDir = AppPaths.nativeLibraryDir(app),
             cacheDir = app.cacheDir,
-            port = ConfigManager.currentPort(app),
+            port = port,
             bindAddress = if (AppSettings.exposeOnLan) BIND_ANY else BIND_LOOPBACK,
         )
+    }
+
+    /** True when a loopback listener can bind the port. */
+    private fun isPortFree(port: Int): Boolean = try {
+        ServerSocket().use { socket ->
+            socket.reuseAddress = true
+            socket.bind(InetSocketAddress("127.0.0.1", port))
+        }
+        true
+    } catch (_: Throwable) {
+        false
+    }
+
+    /** A free ephemeral port in the user range, excluding [excluding]. */
+    private fun findFreePort(excluding: Int = -1): Int {
+        repeat(25) {
+            ServerSocket(0).use { socket ->
+                val candidate = socket.localPort
+                if (candidate != excluding && candidate in 1024..65535) {
+                    return candidate
+                }
+            }
+        }
+        return FALLBACK_PORT
     }
 
     private fun LaunchSpec.newProcessBuilder(): ProcessBuilder {
@@ -1105,6 +1147,7 @@ class TanhoshiService : Service() {
         const val CHANNEL_ID = "tanoshi_server"
 
         private const val TAG = "TanhoshiService"
+        private const val FALLBACK_PORT = 18084
         private const val MAIN_ACTIVITY_CLASS = "dev.spainclaro.tanoshi.MainActivity"
         private const val WAKE_LOCK_TAG = "Tanoshi:Server"
         private const val BIND_LOOPBACK = "127.0.0.1"

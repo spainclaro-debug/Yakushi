@@ -12,6 +12,14 @@ terminal install.
 > Tanoshi extensions and data keep working. The app is distributed as a
 > sideloadable APK (no Play Store build).
 
+> **Running Yashi and the Yakushi server app together.** Both apps start a
+> local server on `127.0.0.1:8080` by default. With the current released
+> server build, only one of them can run its local server at a time: if the
+> Yashi standalone app's engine is already using port 8080, the Yakushi server
+> app cannot start, and the other way around. Either keep only one app running,
+> or install the upcoming server build after 0.16.17, which automatically picks
+> a free port when 8080 is busy so both apps can coexist.
+
 ---
 
 ## Yashi standalone — 0.2.0-beta released
