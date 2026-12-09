@@ -74,19 +74,19 @@ jobs:
             IFS=. read -r MAJOR MINOR PATCH <<< "$NAME"
             # versionCode = major*10000 + minor*100 + patch (e.g. 0.2.0 -> 200)
             CODE=$((MAJOR * 10000 + MINOR * 100 + PATCH))
-            # This release must install over the 0.16.20-beta test builds
-            # (versionCode 1620), so keep the tag-following name but use 1621.
-            if [[ "$GITHUB_REF_NAME" == "android-v0.16.17" ]]; then
-              CODE=1657
+            # This release must install over the published 0.16.18 build
+            # (versionCode 1700) and the 0.16.72-beta test builds (1768).
+            if [[ "$GITHUB_REF_NAME" == "android-v0.16.19" ]]; then
+              CODE=1769
             fi
           fi
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
           echo "apk_date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
           # Yashi has its own version line, independent from the server tag.
-          echo "yashi_name=${YASHI_VERSION_NAME:-0.6.0-beta}" >> "$GITHUB_OUTPUT"
-          echo "yashi_code=${YASHI_VERSION_CODE:-600}" >> "$GITHUB_OUTPUT"
-          echo "Building Yakushi '${NAME:-0.16.12 (default)}' code '${CODE:-1612 (default)}', Yashi '${YASHI_VERSION_NAME:-0.6.0-beta}' code '${YASHI_VERSION_CODE:-600}'"
+          echo "yashi_name=${YASHI_VERSION_NAME:-0.6.6-beta}" >> "$GITHUB_OUTPUT"
+          echo "yashi_code=${YASHI_VERSION_CODE:-606}" >> "$GITHUB_OUTPUT"
+          echo "Building Yakushi '${NAME:-0.16.12 (default)}' code '${CODE:-1612 (default)}', Yashi '${YASHI_VERSION_NAME:-0.6.6-beta}' code '${YASHI_VERSION_CODE:-606}'"
 
       - name: Build debug APKs
         working-directory: android
@@ -98,10 +98,10 @@ jobs:
           APK_DATE: ${{ steps.version.outputs.apk_date }}
         run: |
           chmod +x ./gradlew
-          NAME="${APP_VERSION_NAME:-0.16.17}"
-          CODE="${APP_VERSION_CODE:-1657}"
-          YASHI_NAME="${YASHI_VERSION_NAME:-0.6.0-beta}"
-          YASHI_CODE="${YASHI_VERSION_CODE:-600}"
+          NAME="${APP_VERSION_NAME:-0.16.19}"
+          CODE="${APP_VERSION_CODE:-1769}"
+          YASHI_NAME="${YASHI_VERSION_NAME:-0.6.6-beta}"
+          YASHI_CODE="${YASHI_VERSION_CODE:-606}"
           ./gradlew :app:assembleDebug :yashi:assembleDebug --no-daemon --stacktrace \
             -PappVersionName="$NAME" -PappVersionCode="$CODE" \
             -PyashiVersionName="$YASHI_NAME" -PyashiVersionCode="$YASHI_CODE" \
@@ -126,12 +126,38 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
-          NOTES="Yakushi Server 0.16.17 is the standalone arm64-v8a Android app that bundles and runs the Yakushi manga server (no Termux), re-released together with **Yashi 0.6.0-beta**. Yashi is the companion Android client with a dedicated full-screen viewer: edge-to-edge, system status/navigation bars hidden, no Chrome/Custom Tabs toolbar, a plain default WebView with no injected CSS/JS, and no floating overlay (system Back returns to Yashi). Its home screen keeps address bar + Go, history, saved servers with edit/delete, QR scanning, local LAN discovery, System/Dark/Light theme, clear data, and SERVER_URL deep links from the Yakushi server app. The server app is unchanged from 0.16.11 (web reader 0.15.1, manga topbar title removed, Open in app downloads/launches Yashi). Install: download yakushi-server-release-<date>.apk and/or yashi-client-beta-<version>-<date>.apk; sideload them. Existing Yakushi installs update from Settings -> Updates. See android/CHANGELOG.md and README.md for details."
+          NOTES=$(cat <<'NOTE_EOF'
+          ## Yakushi Server 0.16.19 + Yashi 0.6.6-beta
+          
+          ### New in this release
+          
+          - **Cross-device pinned sources:** pinned catalogue sources are stored per account on the server, so the same account sees the same pinned sources on every device. Unpinning on one device no longer resurrects old pins on another.
+          - **Login fixes:** Enter now submits the login action instead of triggering Register; usernames are matched case-insensitively.
+          - **Manga download/export:** use the download icon in the chapter-list header. Choose **PDF** to combine selected chapters into one PDF, or **JPG** to queue the normal image download. Use the From/To chapter sliders to pick a range.
+          - **Long-press download:** long-press chapters, tap **Download** in the selection toolbar, then choose PDF or JPG.
+          - **Organized filenames:** PDFs are named after the manga title and chapter range, e.g. `Eleceed ch-430.pdf` or `Eleceed ch-429 to 430.pdf`. Server builds save to `/sdcard/yakushi/` (falls back to Downloads if storage permission is missing).
+          - **Theme controls:** Appearance now has a **Frosted glass blur** toggle (on = frosted glass; off = accent-colored manga cards), an **accent-only** palette with hex color choices, and a **Font color** Black/White option. Manga-card titles keep their own contrast color.
+          - **Glass-off card themes:** accent cards apply in both light and dark mode when blur is off; page background stays neutral.
+          - **Yashi:** file picker for backup restore and PDF save, cache refresh for new frontend assets, and the 0.16.18 port-conflict fix so server and Yashi can run together.
+          
+          ### Quick start
+          
+          1. Install `yakushi-server-release-<date>.apk` (and optionally `yashi-client-beta-<version>-<date>.apk`).
+          2. Open Yakushi Server, tap **Start**, then **Open browser** or **Open app**.
+          3. Log in with your Yakushi account. Pin catalogue sources with the pin button; pins sync per account.
+          4. To export a manga: open the manga, tap the download icon near the chapter list, choose PDF/JPG and a chapter range. For selected chapters, long-press them and tap Download.
+          5. In Yashi, add/scan your server address, then use the full-screen viewer. Backup Restore uses the Android file picker; PDF saves open the save picker.
+          6. Theme controls are in **Settings → Appearance**.
+          
+          Install the server APK over 0.16.18 or the beta test builds; versionCode 1769. Yashi 0.6.6-beta installs over 0.6.5-beta.
+          NOTE_EOF
+          )
+
           APK_DIR=android/app/build/outputs/apk/debug
           YASHI_DIR=android/yashi/build/outputs/apk/debug
           gh release create "$TAG" \
             "$APK_DIR"/yakushi-server-release-*.apk \
             "$YASHI_DIR"/yashi-client-beta-*.apk \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Yakushi Server 0.16.17 + Yashi 0.6.0-beta" \
+            --title "Yakushi Server 0.16.19 + Yashi 0.6.6-beta" \
             --notes "$NOTES"

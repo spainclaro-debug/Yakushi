@@ -62,6 +62,10 @@ class UpdateManager(context: Context) {
      * so tags such as `android-v0.2.0` compare against `0.2.0`.
      */
     val currentVersionName: String = normalizeVersionName(BuildConfig.VERSION_NAME)
+        // Local builds may add a descriptive suffix such as "-portfix"; it is
+        // not a semantic prerelease and must not make the installed version
+        // older than the matching plain release.
+        .substringBefore('-')
 
     private val currentVersion: Version? = parseVersion(currentVersionName)
 

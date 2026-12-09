@@ -1,6 +1,12 @@
 package dev.spainclaro.tanoshi.ui
 
 import android.content.ContentValues
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.pdf.PdfDocument
+import android.util.Base64
 import android.content.Context
 import android.os.Build
 import android.os.Environment
@@ -17,6 +23,10 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URI
+import java.net.URL
 import java.util.Locale
 
 /**
@@ -50,6 +60,149 @@ class WebAppBridge(
             Log.w(TAG, "Could not save the backup", t)
             "ERROR|${t.message ?: "unknown error"}"
         }
+    }
+
+    /** Saves arbitrary exported bytes (e.g. a PDF) to Downloads. */
+    @JavascriptInterface
+    fun saveFile(fileName: String, mimeType: String, base64: String): String {
+        return try {
+            val bytes = Base64.decode(base64, Base64.DEFAULT)
+            val safeName = sanitizeFileName(fileName)
+            // JPG chapters are stored under /sdcard/yakushi, so keep exports
+            // next to them instead of mixing them into Downloads.
+            val exportDir = File(Environment.getExternalStorageDirectory(), "yakushi")
+            val location = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                if (Environment.isExternalStorageManager()) {
+                    if (!exportDir.isDirectory) exportDir.mkdirs()
+                    val file = File(exportDir, safeName)
+                    file.writeBytes(bytes)
+                    file.absolutePath
+                } else {
+                    writeBytesToDownloads(safeName, mimeType, bytes)
+                }
+            } else {
+                if (!exportDir.isDirectory) exportDir.mkdirs()
+                val file = File(exportDir, safeName)
+                file.writeBytes(bytes)
+                file.absolutePath
+            }
+            "OK|$location"
+        } catch (t: Throwable) {
+            Log.w(TAG, "Could not save file", t)
+            "ERROR|${t.message ?: "unknown error"}"
+        }
+    }
+
+    /**
+     * Builds one PDF from absolute image URLs and saves it next to the JPG
+     * downloads in /sdcard/yakushi. Returns immediately; completion is sent
+     * back to the web UI as the `yakushi-pdf-done` DOM event.
+     */
+    @JavascriptInterface
+    fun savePdfFromUrls(fileName: String, urlsJson: String): String {
+        return try {
+            val urls = JSONArray(urlsJson).let { array ->
+                (0 until array.length()).map { array.getString(it) }
+            }
+            if (urls.isEmpty()) return "ERROR|No pages to export"
+            scope.launch {
+                var document: PdfDocument? = null
+                try {
+                    val pdf = PdfDocument()
+                    document = pdf
+                    urls.forEachIndexed { index, rawUrl ->
+                        val bitmap = downloadBitmap(rawUrl)
+                            ?: error("Could not load page ${index + 1}")
+                        try {
+                            val pageInfo = PdfDocument.PageInfo.Builder(
+                                595,
+                                842,
+                                index + 1,
+                            ).create()
+                            val page = pdf.startPage(pageInfo)
+                            val scale = minOf(
+                                595f / bitmap.width.toFloat(),
+                                842f / bitmap.height.toFloat(),
+                            )
+                            val width = bitmap.width * scale
+                            val height = bitmap.height * scale
+                            page.canvas.drawBitmap(
+                                bitmap,
+                                null,
+                                RectF(
+                                    (595f - width) / 2f,
+                                    (842f - height) / 2f,
+                                    (595f + width) / 2f,
+                                    (842f + height) / 2f,
+                                ),
+                                Paint(Paint.FILTER_BITMAP_FLAG),
+                            )
+                            pdf.finishPage(page)
+                        } finally {
+                            bitmap.recycle()
+                        }
+                    }
+                    val safeName = sanitizeFileName(fileName)
+                    val exportDir = File(
+                        Environment.getExternalStorageDirectory(),
+                        "yakushi",
+                    )
+                    val target = File(exportDir, safeName)
+                    val canWriteDirectly = Build.VERSION.SDK_INT < Build.VERSION_CODES.R ||
+                        Environment.isExternalStorageManager()
+                    val location = if (canWriteDirectly) {
+                        if (!exportDir.isDirectory) exportDir.mkdirs()
+                        FileOutputStream(target).use { pdf.writeTo(it) }
+                        target.absolutePath
+                    } else {
+                        val temp = File(appContext.cacheDir, safeName)
+                        FileOutputStream(temp).use { pdf.writeTo(it) }
+                        val saved = writeBytesToDownloads(
+                            safeName,
+                            "application/pdf",
+                            temp.readBytes(),
+                        )
+                        temp.delete()
+                        saved
+                    }
+                    pdf.close()
+                    document = null
+                    dispatchPdfResult(true, location, null)
+                } catch (t: Throwable) {
+                    runCatching { document?.close() }
+                    Log.w(TAG, "Could not export PDF", t)
+                    dispatchPdfResult(false, null, t.message ?: "unknown error")
+                }
+            }
+            "OK|started"
+        } catch (t: Throwable) {
+            Log.w(TAG, "Could not start PDF export", t)
+            "ERROR|${t.message ?: "unknown error"}"
+        }
+    }
+
+    private fun downloadBitmap(rawUrl: String): Bitmap? {
+        val url = runCatching { URI.create(rawUrl).toURL() }.getOrNull() ?: return null
+        val connection = url.openConnection() as HttpURLConnection
+        return try {
+            connection.connectTimeout = 20_000
+            connection.readTimeout = 120_000
+            connection.instanceFollowRedirects = true
+            connection.setRequestProperty("User-Agent", "Yakushi-Server-Android")
+            connection.inputStream.use { BitmapFactory.decodeStream(it) }
+        } finally {
+            runCatching { connection.disconnect() }
+        }
+    }
+
+    private fun dispatchPdfResult(ok: Boolean, path: String?, error: String?) {
+        val view = webViewProvider() ?: return
+        val detail = JSONObject().apply {
+            put("ok", ok)
+            if (path != null) put("path", path) else put("error", error ?: "unknown error")
+        }
+        val script = "window.dispatchEvent(new CustomEvent('yakushi-pdf-done',{detail:$detail}));"
+        view.post { runCatching { view.evaluateJavascript(script, null) } }
     }
 
     /**
@@ -163,7 +316,11 @@ class WebAppBridge(
     }
 
     private fun sanitizeFileName(name: String): String {
-        val cleaned = name.replace(Regex("[^A-Za-z0-9._-]"), "_").trim('_', '.')
+        // Keep spaces so exported files match the manga title, e.g.
+        // "Eleceed ch-1 to 5.pdf", while removing path separators.
+        val cleaned = name.replace(Regex("[^A-Za-z0-9 ._-]"), "_")
+            .replace(Regex("\\s+"), " ")
+            .trim('_', '.')
         return if (cleaned.isBlank()) "tanoshi-backup.json" else cleaned
     }
 

@@ -682,6 +682,9 @@ private fun AddExtensionDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 1f),
+        shape = RoundedCornerShape(24.dp),
+        tonalElevation = 0.dp,
         title = { Text(stringResource(R.string.extensions_add_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -898,6 +901,9 @@ private fun AddRepositoryDialog(
 
     AlertDialog(
         onDismissRequest = { if (!adding) onDismiss() },
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 1f),
+        shape = RoundedCornerShape(24.dp),
+        tonalElevation = 0.dp,
         title = { Text(stringResource(R.string.extensions_repositories_add_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

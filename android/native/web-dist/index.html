@@ -8,8 +8,8 @@
     <meta charset="utf-8">
     
 <script type="module">
-import init, * as bindings from '/tanoshi-web-5358dacdd3db7dda.js';
-const wasm = await init({ module_or_path: '/tanoshi-web-18fae867f92776e0_bg.wasm' });
+import init, * as bindings from '/tanoshi-web-1f664a8e813f7b25.js';
+const wasm = await init({ module_or_path: '/tanoshi-web-499c057258b74c14_bg.wasm' });
 
 
 window.wasmBindings = bindings;
@@ -24,7 +24,9 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
     
     
     
-    <link rel="stylesheet" href="/styles-56062585f67c84c7.css" integrity="sha384-NfSypfu4PJQKwqfwjAXvcwpQuhMF/L4p1wNEC69AjBIGSljVClUZzwelpKZGEqW4"/>
+    
+    
+    <link rel="stylesheet" href="/styles-2d52536f08c55103.css" integrity="sha384-3hW/WYGFD3+xku6TGMnZDNYqX/p7u3d0imG2kfxnMHHE6vh4qhjx+Vyf0mw/7boC"/>
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel='icon' href='/icons/yakushi.png' type='image/png' />
     <link rel="stylesheet" href="/animate.min.css" />
@@ -36,13 +38,15 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <!-- <meta name="apple-mobile-web-app-status-bar-style" content="default"/> -->
     <meta name="theme-color" content="#5b749b">
-<link rel="modulepreload" href="/tanoshi-web-5358dacdd3db7dda.js" crossorigin="anonymous" integrity="sha384-QSZ/7tbjIRIqrM/QeuFYyxsax9gYORchpUEUu3SGFnVxexksPjjp87Z5kuhlfgEY"><link rel="preload" href="/tanoshi-web-18fae867f92776e0_bg.wasm" crossorigin="anonymous" integrity="sha384-OWtup3Y42jf/IkFOuiAFQlSVm1CEk9X/4VBprDAUBfIERZzrScp1g27d+MS+pQPr" as="fetch" type="application/wasm"></head>
+<link rel="modulepreload" href="/tanoshi-web-1f664a8e813f7b25.js" crossorigin="anonymous" integrity="sha384-keggVfRvHrm8qQ3OXezNJAFcrAAbBRTkmmnwAMcutDKBuhaCiDSXyhIo9/6/d6am"><link rel="preload" href="/tanoshi-web-499c057258b74c14_bg.wasm" crossorigin="anonymous" integrity="sha384-HLEPLxkfpWYu2uBOPsWnoowIAnEs0spx8OCs3RBSndagstBtz56yJ29U9cdLlLOX" as="fetch" type="application/wasm"></head>
 
 <body>
     <noscript>
         <p>Enable javascript to use <a href="https://github.com/luigi311/tanoshi">tanoshi</a></p>
     </noscript>
     <script src="/source_sidebar.js" defer></script>
+    <script src="/jspdf.umd.min.js" defer></script>
+    <script src="/manga_export.js" defer></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/sw.js');

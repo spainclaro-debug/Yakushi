@@ -2178,3 +2178,386 @@ body:has(#this) {
     row-gap: 1rem !important;
   }
 }
+/* Manga batch download icon + glass export dialog. */
+.manga-download-icon {
+  margin-left: 0.5rem !important;
+  margin-top: 0.5rem !important;
+  margin-bottom: 0.5rem !important;
+  padding: 0.5rem !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.manga-export-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.manga-export-modal {
+  width: min(26rem, 100%);
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 1rem;
+  border-radius: 1.25rem;
+  background: var(--ui-glass-bg-strong, rgba(30, 34, 40, 0.92));
+  border: 1px solid var(--ui-glass-border, rgba(255, 255, 255, 0.22));
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4);
+  color: var(--color);
+}
+
+.manga-export-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.manga-export-close {
+  border: 0;
+  background: transparent;
+  color: var(--color);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.manga-export-formats {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.manga-export-format {
+  flex: 1;
+  padding: 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--ui-glass-border, rgba(255, 255, 255, 0.22));
+  background: transparent;
+  color: var(--color);
+  cursor: pointer;
+}
+
+.manga-export-format.active {
+  background: color-mix(in srgb, var(--primary-color) 38%, transparent);
+  color: white;
+}
+
+.manga-export-range label {
+  display: block;
+  margin-bottom: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.manga-export-range input[type=range] {
+  display: block;
+  width: 100%;
+  margin-top: 0.35rem;
+}
+
+.manga-export-caption {
+  margin: 0.25rem 0 0.75rem;
+  font-weight: 600;
+}
+
+.manga-export-note {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.8rem;
+  opacity: 0.72;
+}
+
+.manga-export-status {
+  min-height: 1.2rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.85rem;
+}
+
+.manga-export-start {
+  width: 100%;
+  padding: 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--ui-glass-border, rgba(255, 255, 255, 0.22));
+  background: color-mix(in srgb, var(--primary-color) 42%, transparent);
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.manga-export-start:disabled {
+  opacity: 0.6;
+}
+
+/* Accent-only themes: the chosen accent colors the whole palette and the
+   content cards in both light and dark mode. */
+body.themed.glass-off .manga-cover {
+  background: var(--theme-card-color) !important;
+  border-color: var(--theme-card-color) !important;
+}
+
+body.themed.glass-off .manga-cover > img {
+  border-color: var(--theme-card-color) !important;
+}
+
+body.themed.glass-off .manga-cover-bg {
+  display: none !important;
+}
+
+body.themed.glass-off .manga-cover::before {
+  background: none !important;
+}
+
+body.themed.glass-off .manga-cover .title {
+  background: var(--theme-card-color) !important;
+  border-top-color: color-mix(in srgb, var(--theme-card-text) 22%, transparent) !important;
+  color: var(--theme-card-text) !important;
+}
+
+body.themed.glass-off .manga-cover .title span {
+  color: var(--theme-card-text) !important;
+  text-shadow: none !important;
+}
+
+body.themed.glass-off .manga-cover .unread-badge {
+  background: var(--theme-card-color) !important;
+  border-color: var(--theme-card-text) !important;
+  color: var(--theme-card-text) !important;
+  text-shadow: none !important;
+}
+
+/* Frosted-glass toggle (Appearance -> Frosted glass blur).
+   Off removes every backdrop blur; polaroid cards invert to a solid
+   black card with white title in light theme, and the opposite in dark. */
+body.glass-off *,
+body.glass-off *::before,
+body.glass-off *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+body.glass-off .manga-cover {
+  background: #000000 !important;
+  border-color: #000000 !important;
+  box-shadow: none !important;
+}
+
+body.glass-off .manga-cover > img {
+  border-color: #000000 !important;
+}
+
+body.glass-off .manga-cover .title {
+  background: #000000 !important;
+  border-top-color: #1f1f1f !important;
+  color: #ffffff !important;
+}
+
+body.glass-off .manga-cover .title span {
+  color: #ffffff !important;
+}
+
+body.glass-off .manga-cover .unread-badge {
+  background: #000000 !important;
+  border-color: #ffffff !important;
+  color: #ffffff !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
+
+body.glass-off.dark .manga-cover {
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+}
+
+body.glass-off.dark .manga-cover > img {
+  border-color: #ffffff !important;
+}
+
+body.glass-off.dark .manga-cover .title {
+  background: #ffffff !important;
+  border-top-color: #e5e5e5 !important;
+  color: #000000 !important;
+}
+
+body.glass-off.dark .manga-cover .title span {
+  color: #000000 !important;
+}
+
+body.glass-off.dark .manga-cover .unread-badge {
+  background: #ffffff !important;
+  border-color: #000000 !important;
+  color: #000000 !important;
+}
+
+/* The cover card has a blurred artwork layer and a gradient overlay above
+   its background. Hide both when glass is off so the solid black/white card
+   surface is visible across the whole container, not just the title block. */
+body.glass-off .manga-cover {
+  background-color: #000000 !important;
+  background-image: none !important;
+}
+
+body.glass-off .manga-cover-bg {
+  display: none !important;
+}
+
+body.glass-off .manga-cover::before {
+  display: none !important;
+}
+
+body.glass-off .manga-cover .title {
+  background: #000000 !important;
+}
+
+body.glass-off.dark .manga-cover {
+  background-color: #ffffff !important;
+  background-image: none !important;
+}
+
+body.glass-off.dark .manga-cover .title {
+  background: #ffffff !important;
+}
+
+/* Glass-off card colors follow the active theme:
+   light -> white card / black text, dark -> black card / white text. */
+body.glass-off .manga-cover {
+  background-color: #ffffff !important;
+  background-image: none !important;
+  border-color: #ffffff !important;
+}
+
+body.glass-off .manga-cover > img {
+  border-color: #ffffff !important;
+}
+
+body.glass-off .manga-cover .title {
+  background: #ffffff !important;
+  border-top-color: #e5e5e5 !important;
+  color: #000000 !important;
+}
+
+body.glass-off .manga-cover .title span {
+  color: #000000 !important;
+}
+
+body.glass-off .manga-cover .unread-badge {
+  background: #ffffff !important;
+  border-color: #000000 !important;
+  color: #000000 !important;
+}
+
+body.glass-off.dark .manga-cover {
+  background-color: #000000 !important;
+  background-image: none !important;
+  border-color: #000000 !important;
+}
+
+body.glass-off.dark .manga-cover > img {
+  border-color: #000000 !important;
+}
+
+body.glass-off.dark .manga-cover .title {
+  background: #000000 !important;
+  border-top-color: #1f1f1f !important;
+  color: #ffffff !important;
+}
+
+body.glass-off.dark .manga-cover .title span {
+  color: #ffffff !important;
+}
+
+body.glass-off.dark .manga-cover .unread-badge {
+  background: #000000 !important;
+  border-color: #ffffff !important;
+  color: #ffffff !important;
+}
+
+/* Accent themes keep the page background neutral; the accent belongs on the
+   manga container cards, banners and controls instead of washing the page. */
+body.themed {
+  --background-color: #f4f4f4;
+  --background-color-100: #ececec;
+  --background-color-200: #e0e0e0;
+}
+
+body.themed.dark {
+  --background-color: #0a0a0a;
+  --background-color-100: #121212;
+  --background-color-200: #1c1c1c;
+}
+
+/* Themed pages use a flat neutral background. The accent is reserved for
+   cards and controls, never the page wash. */
+body.themed,
+body.themed.dark {
+  background-image: none !important;
+}
+
+/* Accent card rules must come after the theme-specific glass-off rules,
+   otherwise the dark-mode black card overrides the accent in dark mode. */
+body.themed.glass-off .manga-cover {
+  background: var(--theme-card-color) !important;
+  border-color: var(--theme-card-color) !important;
+}
+
+body.themed.glass-off .manga-cover > img {
+  border-color: var(--theme-card-color) !important;
+}
+
+body.themed.glass-off .manga-cover-bg {
+  display: none !important;
+}
+
+body.themed.glass-off .manga-cover::before {
+  background: none !important;
+}
+
+body.themed.glass-off .manga-cover .title {
+  background: var(--theme-card-color) !important;
+  border-top-color: color-mix(in srgb, var(--theme-card-text) 22%, transparent) !important;
+  color: var(--theme-card-text) !important;
+}
+
+body.themed.glass-off .manga-cover .title span {
+  color: var(--theme-card-text) !important;
+  text-shadow: none !important;
+}
+
+body.themed.glass-off .manga-cover .unread-badge {
+  background: var(--theme-card-color) !important;
+  border-color: var(--theme-card-text) !important;
+  color: var(--theme-card-text) !important;
+  text-shadow: none !important;
+}
+
+/* Optional black/white font theme. Applies to UI text and controls everywhere,
+   but the manga-card title keeps its own contrast color. */
+body.font-black {
+  --ui-font-color: #000000;
+  color: var(--ui-font-color) !important;
+}
+
+body.font-white {
+  --ui-font-color: #ffffff;
+  color: var(--ui-font-color) !important;
+}
+
+body.font-black :where(button, a, span, div, label, p, li, h1, h2, h3, h4, h5, h6, input, textarea, select, option, th, td, strong, small, em),
+body.font-white :where(button, a, span, div, label, p, li, h1, h2, h3, h4, h5, h6, input, textarea, select, option, th, td, strong, small, em) {
+  color: var(--ui-font-color) !important;
+}
+
+body.font-black ::placeholder,
+body.font-white ::placeholder {
+  color: var(--ui-font-color) !important;
+}
+
+/* Manga-card titles keep their existing own color rules; the :where()
+   selector above intentionally has lower specificity than .manga-cover .title. */
