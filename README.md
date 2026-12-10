@@ -42,9 +42,24 @@ toggle options, and keeps a daily automatic backup of the library in Downloads.
 Install by sideloading the APK (package `com.yakushiandroid.android` — it
 installs alongside the Yakushi server app).
 
+## Yakushi for iOS — iPhone and iPad client
+
+The iOS app lives in [`ios/`](ios/README.md). iOS cannot run the bundled server
+the way Android does (apps are suspended in the background and cannot load
+extension plugins downloaded at runtime), so the iOS build is the client for a
+Yakushi server: address entry, QR scanning, LAN discovery, saved servers and
+history, and the complete web frontend in a full-screen `WKWebView`.
+
+- **Build:** `cd ios && xcodegen generate && open Yakushi.xcodeproj` — see
+  [`ios/README.md`](ios/README.md) for requirements, sideloading and the design
+  notes.
+- **CI:** [`.github/workflows/ios-ipa.yml`](.github/workflows/ios-ipa.yml)
+  builds an unsigned IPA on a macOS runner.
+
 ## Contents
 
 - [Yashi standalone — 0.2.0-beta released](#yashi-standalone--020-beta-released)
+- [Yakushi for iOS — iPhone and iPad client](#yakushi-for-ios--iphone-and-ipad-client)
 - [What Yakushi is](#what-yakushi-is)
 - [Yashi client app](#yashi-client-app)
 - [What's new in 0.16.12](#whats-new-in-01612)
