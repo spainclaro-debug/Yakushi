@@ -12,8 +12,11 @@ name: iOS IPA
 on:
   push:
     branches:
+      - "main"
       - "ios"
       - "ios-*"
+    tags:
+      - "ios-v*"
     paths:
       - "ios/**"
       - ".github/workflows/ios-ipa.yml"
@@ -98,3 +101,61 @@ jobs:
         with:
           files: ios/Yakushi-unsigned-*.ipa
           generate_release_notes: true
+
+  smoke:
+    name: Launch in the iOS simulator
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Boot a simulator
+        id: sim
+        run: |
+          set -euo pipefail
+          DEVICE_ID="$(xcrun simctl list devices available | grep "iPhone" | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}')"
+          if [ -z "$DEVICE_ID" ]; then
+            echo "No iPhone simulator runtime found" >&2
+            exit 1
+          fi
+          echo "Using simulator $DEVICE_ID"
+          echo "device=$DEVICE_ID" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+
+      - name: Build for the simulator
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild             -project Yakushi.xcodeproj             -scheme Yakushi             -configuration Debug             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.device }}"             -derivedDataPath build-sim             -quiet             CODE_SIGNING_ALLOWED=NO             build
+
+      - name: Install, launch and screenshot
+        run: |
+          set -euo pipefail
+          DEVICE="${{ steps.sim.outputs.device }}"
+          APP="$(find ios/build-sim/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$APP"
+          echo "Installing $APP"
+          xcrun simctl install "$DEVICE" "$APP"
+          xcrun simctl launch "$DEVICE" dev.spainclaro.yakushi
+          sleep 8
+          xcrun simctl io "$DEVICE" screenshot ios/simulator-home.png
+          ls -lh ios/simulator-home.png
+          xcrun simctl spawn "$DEVICE" launchctl list | grep -i yakushi || true
+
+      - name: Upload simulator screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: yakushi-ios-simulator-screenshot
+          path: ios/simulator-home.png
+          if-no-files-found: error
+          retention-days: 30

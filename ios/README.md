@@ -103,6 +103,10 @@ xcodebuild \
 touches `ios/**`, or running the workflow manually builds it. Tags named
 `ios-v*` also attach the IPA to a GitHub release.
 
+A second job installs the simulator build on an iPhone simulator, launches it
+and uploads `simulator-home.png`, so a build that compiles but crashes on launch
+is caught before anyone sideloads it.
+
 ### Installing the unsigned IPA
 
 The CI IPA is **not signed**, so iOS will not install it as-is. Re-sign it with
@@ -120,6 +124,10 @@ The bundle identifier is `dev.spainclaro.yakushi`. Change it in `project.yml`
 
 ## Configuration notes
 
+* **The server must be reachable from the iPhone.** On the Android server, turn
+  on LAN sharing (the server has to listen on `0.0.0.0`, not just
+  `127.0.0.1`); on Termux or a computer, use the machine's LAN address. A
+  loopback address only works on the machine that runs the server.
 * **Local Network permission** is required to reach a server by IP. iOS asks on
   the first connection; if it was denied, enable it in *Settings → Privacy &
   Security → Local Network → Yakushi*.
