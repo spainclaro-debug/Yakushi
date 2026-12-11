@@ -11,3 +11,9 @@
 /tanoshi.sh
 *.log
 .tanoshi-*
+
+# iOS: the Xcode project is generated from ios/project.yml by XcodeGen.
+/ios/build/
+/ios/Payload/
+/ios/*.ipa
+/ios/*.xcodeproj
