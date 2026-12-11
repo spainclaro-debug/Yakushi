@@ -9,7 +9,7 @@ struct SettingsView: View {
     @State private var websiteDataCleared = false
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             Form {
                 Section {
                     Picker("Appearance", selection: $store.appearance) {
@@ -49,13 +49,13 @@ struct SettingsView: View {
                 }
 
                 Section("About") {
-                    LabeledContent("Version", value: AppInfo.version)
+                    detailRow(title: "Version", value: AppInfo.version)
 
                     Link(destination: AppInfo.repositoryURL) {
-                        LabeledContent("Source code", value: "GitHub")
+                        detailRow(title: "Source code", value: "GitHub")
                     }
                     Link(destination: AppInfo.releasesURL) {
-                        LabeledContent("Releases", value: "GitHub")
+                        detailRow(title: "Releases", value: "GitHub")
                     }
                 }
 
@@ -95,6 +95,16 @@ struct SettingsView: View {
                 }
                 Button("Cancel", role: .cancel) {}
             }
+        }
+        .navigationViewStyle(StackNavigationViewStyle())
+    }
+
+    private func detailRow(title: String, value: String) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Text(value)
+                .foregroundStyle(.secondary)
         }
     }
 }

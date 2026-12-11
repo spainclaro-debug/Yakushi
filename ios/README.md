@@ -68,9 +68,9 @@ catalogue. That is a separate project, tracked at the bottom of this file.
 
 ## Requirements
 
-* macOS with Xcode 16 (or newer) and the iOS 16+ SDK.
+* macOS with Xcode 16 (or newer) and its iOS SDK.
 * [XcodeGen](https://github.com/yonaskolb/XcodeGen): `brew install xcodegen`.
-* An iPhone or iPad on iOS 16.0 or later.
+* An iPhone or iPad on iOS 15.0 or later.
 
 No Ruby, CocoaPods, Carthage or third-party Swift packages are used.
 
@@ -152,7 +152,7 @@ The bundle identifier is `dev.spainclaro.yakushi`. Change it in `project.yml`
 | Backup via `TanoshiApp.saveBackup` | to Downloads | to Files |
 | Theme override | ✅ | ✅ |
 | Clear connection data | ✅ | ✅ + clear website data (sign out) |
-| Minimum OS | Android 8.0 | iOS 16.0 |
+| Minimum OS | Android 8.0 | iOS 15.0 |
 
 ## Testing
 

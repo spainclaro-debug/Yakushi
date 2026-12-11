@@ -4,7 +4,7 @@ struct AboutServerSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     HStack(spacing: 14) {
@@ -59,7 +59,7 @@ struct AboutServerSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .navigationViewStyle(StackNavigationViewStyle())
     }
 
     private func section(title: String, body: String) -> some View {

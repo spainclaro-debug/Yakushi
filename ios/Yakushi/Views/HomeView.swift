@@ -42,7 +42,6 @@ struct HomeView: View {
             .padding(.bottom, 36)
         }
         .background(BackgroundView())
-        .scrollDismissesKeyboard(.interactively)
         .fullScreenCover(item: $activeServer) { server in
             ViewerScreen(
                 address: server,

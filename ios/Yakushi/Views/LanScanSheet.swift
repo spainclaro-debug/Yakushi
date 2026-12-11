@@ -13,7 +13,7 @@ struct LanScanSheet: View {
     @State private var finished = false
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             List {
                 if scanning {
                     Section {
@@ -82,7 +82,7 @@ struct LanScanSheet: View {
                 await start()
             }
         }
-        .presentationDetents([.medium, .large])
+        .navigationViewStyle(StackNavigationViewStyle())
     }
 
     private var progressText: String {

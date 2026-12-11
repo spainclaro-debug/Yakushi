@@ -19,7 +19,7 @@ struct EditServerSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             Form {
                 Section {
                     TextField("host:port", text: $text)
@@ -51,7 +51,7 @@ struct EditServerSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium])
+        .navigationViewStyle(StackNavigationViewStyle())
     }
 
     private func save() {

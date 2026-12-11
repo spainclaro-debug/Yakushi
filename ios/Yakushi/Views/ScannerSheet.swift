@@ -142,7 +142,7 @@ struct ScannerSheet: View {
 
     private var unavailableMessage: some View {
         VStack(spacing: 14) {
-            Image(systemName: "camera.badge.ellipsis")
+            Image(systemName: "camera")
                 .font(.system(size: 36))
                 .foregroundStyle(.white.opacity(0.8))
             Text("No camera available")
@@ -177,12 +177,20 @@ struct ScannerSheet: View {
         case .authorized:
             status = hasCamera ? .scanning : .unavailable
         case .notDetermined:
-            let granted = await AVCaptureDevice.requestAccess(for: .video)
+            let granted = await requestCameraAccess()
             status = granted ? (hasCamera ? .scanning : .unavailable) : .denied
         case .denied, .restricted:
             status = .denied
         @unknown default:
             status = .denied
+        }
+    }
+
+    private func requestCameraAccess() async -> Bool {
+        await withCheckedContinuation { continuation in
+            AVCaptureDevice.requestAccess(for: .video) { granted in
+                continuation.resume(returning: granted)
+            }
         }
     }
 }
