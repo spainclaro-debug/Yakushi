@@ -18,6 +18,44 @@ date otherwise.
 
 ---
 
+## 0.16.20 — Performance Mode, robust PDF export and theme fixes (Yakushi Server 0.16.20 + Yashi 0.6.14-beta)
+
+### Added
+
+- **Performance Mode** (Settings → Performance Mode → On/Off): system light/dark
+  theme only, no glass/blur/shadows/animations/ambient gradients, plain manga
+  thumbnails, greyed-out Appearance controls, flat opaque surfaces,
+  `content-visibility`/paint containment, reduced grid gaps, Yashi large heap
+  and prioritized WebView renderer. Turning it off restores saved appearance.
+- **Cancel** action on PDF export jobs in Downloads Queue.
+
+### Fixed
+
+- Auto theme and Performance Mode now follow the real device theme using a
+  native `isSystemDark()` bridge plus day/night Android window themes.
+- Performance Mode forces readable text/icons (white on dark, black on light).
+- Reader settings popup closes on outside tap in Performance Mode; reader
+  top/bottom bars hide and only appear on centre tap (fast 0.1s slides).
+- PDF export rewritten as a streaming writer (valid PDF, low memory), saving
+  atomically with retries on page image failure; stale deleted JPG folders fall
+  back to source pages.
+- Yashi auto-saves PDFs to Downloads; export dialog closes after starting and
+  progress is shown in Downloads Queue.
+- Long-press → Delete download clears files and Downloaded state; batch
+  downloads/PDFs start oldest chapter first; PDF titles use the manga title +
+  chapter range.
+- Read progress saved immediately (no 500ms debounce) so quick viewer closes do
+  not lose progress on another device.
+- Pinned source sync per account; login Enter and case-insensitive usernames.
+- PWA manifest hardened (`id`, scope, display override); remote install still
+  requires HTTPS per Chrome policy.
+
+### Release
+
+- Tag `android-v0.16.20`; server `versionCode 1780`; Yashi `0.6.14-beta` /
+  `versionCode 614`; assets `yakushi-server-release-<date>.apk` and
+  `yashi-client-beta-0.6.14-beta-<date>.apk`.
+
 ## 0.16.12 — bundled beta release (Yakushi Server 0.16.12 + Yashi 0.6.0-beta)
 
 ### Changed

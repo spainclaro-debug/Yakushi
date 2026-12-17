@@ -156,7 +156,9 @@
     overlay.querySelector(".manga-export-start").addEventListener("click", async function () {
       var a = Math.min(+from.value, +to.value) - 1;
       var b = Math.max(+from.value, +to.value);
-      var selected = forced || chapters.slice(a, b);
+      var selected = (forced || chapters.slice(a, b)).slice().sort(function (a, b) {
+        return Number(a.number) - Number(b.number);
+      });
       var ids = selected.map(function (chapter) { return Number(chapter.id); });
       var status = overlay.querySelector("#manga-export-status");
       var start = overlay.querySelector(".manga-export-start");
@@ -166,9 +168,16 @@
           status.textContent = "Queueing " + ids.length + " chapter(s)…";
           await gql("mutation($ids:[Int!]!){downloadChapters(ids:$ids)}", { ids: ids });
           status.textContent = "Download queued. Chapters are saved by the server.";
+          close();
         } else {
           var usedNative = await exportPdf(selected, status);
-          if (!usedNative) status.textContent = "PDF saved.";
+          if (usedNative) {
+            // The native job continues in the background; progress is shown
+            // in Settings -> Downloads Queue.
+            close();
+          } else {
+            status.textContent = "PDF saved.";
+          }
         }
       } catch (error) {
         status.textContent = "Failed: " + (error && error.message ? error.message : error);
@@ -305,6 +314,136 @@
     if (!isMangaPage()) return;
     insertButton();
   }
+
+
+  // -------------------------------------------------------------------
+  // Local PDF export jobs shown on Settings -> Downloads Queue.
+  // Native PDF generation reports progress through custom events, so the
+  // job survives SPA navigation and can still be seen when the user opens
+  // the queue page.
+  // -------------------------------------------------------------------
+  var PDF_JOBS_KEY = "yakushi_pdf_jobs";
+
+  function readPdfJobs() {
+    try {
+      return JSON.parse(localStorage.getItem(PDF_JOBS_KEY) || "{}") || {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function writePdfJobs(jobs) {
+    try { localStorage.setItem(PDF_JOBS_KEY, JSON.stringify(jobs)); } catch (_) {}
+  }
+
+  function updatePdfJob(detail, done) {
+    if (!detail || !detail.name) return;
+    var jobs = readPdfJobs();
+    var current = Number(detail.current || 0);
+    var total = Number(detail.total || 0);
+    var existing = jobs[detail.name] || { name: detail.name, current: 0, total: total };
+    existing.current = done ? (existing.total || current) : current;
+    existing.total = total || existing.total || 0;
+    existing.updated = Date.now();
+    if (done) {
+      existing.done = true;
+      existing.ok = !!detail.ok;
+      existing.path = detail.path || "";
+      existing.error = detail.error || "";
+    }
+    jobs[detail.name] = existing;
+    writePdfJobs(jobs);
+    renderPdfJobs();
+  }
+
+  function cleanupPdfJobs() {
+    var jobs = readPdfJobs();
+    var changed = false;
+    Object.keys(jobs).forEach(function (key) {
+      if (jobs[key].done && Date.now() - (jobs[key].updated || 0) > 60000) {
+        delete jobs[key];
+        changed = true;
+      }
+    });
+    if (changed) writePdfJobs(jobs);
+  }
+
+  function renderPdfJobs() {
+    cleanupPdfJobs();
+    var path = location.pathname.replace(/\/$/, "");
+    var existingCard = document.getElementById("pdf-export-jobs");
+    if (path !== "/settings/downloads-queue") {
+      if (existingCard) existingCard.remove();
+      return;
+    }
+    var content = document.querySelector(".settings-page .content");
+    if (!content) return;
+    var jobs = readPdfJobs();
+    var keys = Object.keys(jobs);
+    var existing = document.getElementById("pdf-export-jobs");
+    if (!keys.length) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (!existing) {
+      existing = document.createElement("div");
+      existing.id = "pdf-export-jobs";
+      existing.className = "pdf-export-jobs";
+      content.insertBefore(existing, content.firstChild);
+    }
+    existing.innerHTML = keys.map(function (key) {
+      var job = jobs[key];
+      var total = Number(job.total || 0);
+      var current = Number(job.current || 0);
+      var percent = total > 0 ? Math.min(100, Math.round((current / total) * 100)) : 0;
+      var state = job.done
+        ? (job.ok ? "Completed · " + (job.path || "saved")
+          : (job.error === "Cancelled" ? "Cancelled" : "Failed: " + (job.error || "unknown error")))
+        : (total > 0 && current >= total
+          ? "Finalizing PDF… (" + total + " pages)"
+          : "Exporting PDF · " + current + "/" + total + " pages");
+      var cancel = job.done ? "" :
+        '<button class="pdf-export-cancel" data-pdf-cancel="' + escapeHtml(job.name || "") + '">Cancel</button>';
+      return '<div class="pdf-export-job">' +
+        '<div class="pdf-export-job-head"><div class="pdf-export-job-title">' + escapeHtml(job.name || "PDF export") + '</div>' + cancel + '</div>' +
+        '<div class="pdf-export-job-state">' + escapeHtml(state) + '</div>' +
+        '<div class="pdf-export-job-track"><div class="pdf-export-job-bar" style="width:' + percent + '%"></div></div>' +
+        '</div>';
+    }).join("");
+  }
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, function (ch) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch];
+    });
+  }
+
+  document.addEventListener("click", function (event) {
+    var button = event.target && event.target.closest
+      ? event.target.closest("[data-pdf-cancel]")
+      : null;
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    var name = button.getAttribute("data-pdf-cancel") || "";
+    try {
+      if (window.TanoshiApp && window.TanoshiApp.cancelPdfExport) {
+        window.TanoshiApp.cancelPdfExport(name);
+      } else if (window.YashiAndroid && window.YashiAndroid.cancelPdfExport) {
+        window.YashiAndroid.cancelPdfExport();
+      }
+    } catch (_) {}
+    button.disabled = true;
+    button.textContent = "Cancelling…";
+  });
+
+  window.addEventListener("yakushi-pdf-progress", function (event) {
+    updatePdfJob(event.detail || {}, false);
+  });
+  window.addEventListener("yakushi-pdf-done", function (event) {
+    updatePdfJob(event.detail || {}, true);
+  });
+  setInterval(renderPdfJobs, 1000);
 
   window.addEventListener("yakushi-pdf-done", function (event) {
     var detail = event && event.detail ? event.detail : {};

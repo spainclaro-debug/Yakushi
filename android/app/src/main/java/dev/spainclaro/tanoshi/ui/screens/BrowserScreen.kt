@@ -185,6 +185,11 @@ fun BrowserScreen(
                             settings.domStorageEnabled = true
                             settings.cacheMode = WebSettings.LOAD_NO_CACHE
                             clearCache(true)
+                            // Respect the page's own light/dark CSS instead of
+                            // letting WebView force-darken Auto/Light pages.
+                            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                                settings.setAlgorithmicDarkeningAllowed(false)
+                            }
                             settings.databaseEnabled = true
                             settings.loadWithOverviewMode = true
                             settings.useWideViewPort = true

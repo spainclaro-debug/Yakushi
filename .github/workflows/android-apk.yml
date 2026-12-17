@@ -74,19 +74,19 @@ jobs:
             IFS=. read -r MAJOR MINOR PATCH <<< "$NAME"
             # versionCode = major*10000 + minor*100 + patch (e.g. 0.2.0 -> 200)
             CODE=$((MAJOR * 10000 + MINOR * 100 + PATCH))
-            # This release must install over the published 0.16.18 build
-            # (versionCode 1700) and the 0.16.72-beta test builds (1768).
-            if [[ "$GITHUB_REF_NAME" == "android-v0.16.19" ]]; then
-              CODE=1769
+            # This release must install over 0.16.19 (1769) and the latest
+            # 0.16.83-beta test builds (1779).
+            if [[ "$GITHUB_REF_NAME" == "android-v0.16.20" ]]; then
+              CODE=1780
             fi
           fi
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
           echo "apk_date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
           # Yashi has its own version line, independent from the server tag.
-          echo "yashi_name=${YASHI_VERSION_NAME:-0.6.6-beta}" >> "$GITHUB_OUTPUT"
-          echo "yashi_code=${YASHI_VERSION_CODE:-606}" >> "$GITHUB_OUTPUT"
-          echo "Building Yakushi '${NAME:-0.16.12 (default)}' code '${CODE:-1612 (default)}', Yashi '${YASHI_VERSION_NAME:-0.6.6-beta}' code '${YASHI_VERSION_CODE:-606}'"
+          echo "yashi_name=${YASHI_VERSION_NAME:-0.6.14-beta}" >> "$GITHUB_OUTPUT"
+          echo "yashi_code=${YASHI_VERSION_CODE:-614}" >> "$GITHUB_OUTPUT"
+          echo "Building Yakushi '${NAME:-0.16.12 (default)}' code '${CODE:-1612 (default)}', Yashi '${YASHI_VERSION_NAME:-0.6.14-beta}' code '${YASHI_VERSION_CODE:-614}'"
 
       - name: Build debug APKs
         working-directory: android
@@ -98,10 +98,10 @@ jobs:
           APK_DATE: ${{ steps.version.outputs.apk_date }}
         run: |
           chmod +x ./gradlew
-          NAME="${APP_VERSION_NAME:-0.16.19}"
-          CODE="${APP_VERSION_CODE:-1769}"
-          YASHI_NAME="${YASHI_VERSION_NAME:-0.6.6-beta}"
-          YASHI_CODE="${YASHI_VERSION_CODE:-606}"
+          NAME="${APP_VERSION_NAME:-0.16.20}"
+          CODE="${APP_VERSION_CODE:-1780}"
+          YASHI_NAME="${YASHI_VERSION_NAME:-0.6.14-beta}"
+          YASHI_CODE="${YASHI_VERSION_CODE:-614}"
           ./gradlew :app:assembleDebug :yashi:assembleDebug --no-daemon --stacktrace \
             -PappVersionName="$NAME" -PappVersionCode="$CODE" \
             -PyashiVersionName="$YASHI_NAME" -PyashiVersionCode="$YASHI_CODE" \
@@ -127,29 +127,58 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           NOTES=$(cat <<'NOTE_EOF'
-          ## Yakushi Server 0.16.19 + Yashi 0.6.6-beta
-          
-          ### New in this release
-          
-          - **Cross-device pinned sources:** pinned catalogue sources are stored per account on the server, so the same account sees the same pinned sources on every device. Unpinning on one device no longer resurrects old pins on another.
-          - **Login fixes:** Enter now submits the login action instead of triggering Register; usernames are matched case-insensitively.
-          - **Manga download/export:** use the download icon in the chapter-list header. Choose **PDF** to combine selected chapters into one PDF, or **JPG** to queue the normal image download. Use the From/To chapter sliders to pick a range.
-          - **Long-press download:** long-press chapters, tap **Download** in the selection toolbar, then choose PDF or JPG.
-          - **Organized filenames:** PDFs are named after the manga title and chapter range, e.g. `Eleceed ch-430.pdf` or `Eleceed ch-429 to 430.pdf`. Server builds save to `/sdcard/yakushi/` (falls back to Downloads if storage permission is missing).
-          - **Theme controls:** Appearance now has a **Frosted glass blur** toggle (on = frosted glass; off = accent-colored manga cards), an **accent-only** palette with hex color choices, and a **Font color** Black/White option. Manga-card titles keep their own contrast color.
-          - **Glass-off card themes:** accent cards apply in both light and dark mode when blur is off; page background stays neutral.
-          - **Yashi:** file picker for backup restore and PDF save, cache refresh for new frontend assets, and the 0.16.18 port-conflict fix so server and Yashi can run together.
-          
+          ## Yakushi Server 0.16.20 + Yashi 0.6.14-beta
+
+          ### Performance Mode (new)
+
+          **Settings → Performance Mode → On/Off** is a new device-local profile:
+          - Uses the **system light/dark theme** and ignores custom accent palettes.
+          - Disables frosted glass, backdrop blur, shadows, text shadows and ambient gradients.
+          - Disables animations/transitions for the UI (except fast 0.1s reader bar/popup slides so they still close correctly).
+          - Manga cards switch from polaroid cards to plain thumbnails.
+          - Appearance settings are greyed out while Performance Mode is on.
+          - Uses flat opaque surfaces, `content-visibility`/paint containment and reduced grid gaps to speed up the library/catalogue.
+          - Yashi gets a larger heap and a prioritized WebView renderer.
+          - Turning it off restores the saved theme, accent, frosted glass and font color.
+
+          ### Theme and reader fixes
+
+          - Auto theme and Performance Mode now follow the **real device system theme** through a native Android bridge, not an app-forced dark WebView theme.
+          - Android day/night window themes were added to both apps.
+          - Performance Mode now forces readable text/icons: white on dark, black on light; a stale font-color choice can no longer make dark text black.
+          - Reader settings popup closes when tapping outside in Performance Mode, with a 0.1s slide.
+          - Reader top/bottom bars (including zoom controls) hide in Performance Mode and only appear when the centre of the page is tapped.
+
+          ### PDF download fixes
+
+          - PDF generation now uses a **streaming PDF writer** instead of Android PdfDocument, avoiding the finalizing OOM/crash on large manga.
+          - PDF jobs appear in **Settings → Downloads Queue** with page progress, a Finalizing state, and a **Cancel** button. The export dialog closes after starting, so you can keep reading.
+          - Page images are retried up to 3 times; failures show a clear page number instead of a raw URL.
+          - Yashi saves PDFs automatically into **Downloads** (no save-location prompt).
+          - Stale deleted JPG folders fall back to source pages instead of `unsupported archive format`.
+          - Long-press chapters → **Delete download** removes downloaded files and clears the Downloaded state.
+          - Batch downloads/PDFs start with the oldest chapter first.
+          - PDF filenames follow the manga title: `Eleceed ch-430.pdf`, `Eleceed ch-429 to 430.pdf`.
+
+          ### Earlier fixes retained
+
+          - Pinned catalogue sources sync per account across devices.
+          - Login Enter submits Login; usernames are case-insensitive.
+          - Read progress is saved immediately (no 500 ms debounce) so quick viewer closes do not lose progress.
+          - Accent-only palette with hex labels; accent colors cards only when blur is off, in light and dark.
+          - PWA manifest hardened; full remote PWA install still requires HTTPS (Chrome refuses plain HTTP LAN installs and allows only localhost/HTTPS).
+
           ### Quick start
-          
-          1. Install `yakushi-server-release-<date>.apk` (and optionally `yashi-client-beta-<version>-<date>.apk`).
-          2. Open Yakushi Server, tap **Start**, then **Open browser** or **Open app**.
-          3. Log in with your Yakushi account. Pin catalogue sources with the pin button; pins sync per account.
-          4. To export a manga: open the manga, tap the download icon near the chapter list, choose PDF/JPG and a chapter range. For selected chapters, long-press them and tap Download.
-          5. In Yashi, add/scan your server address, then use the full-screen viewer. Backup Restore uses the Android file picker; PDF saves open the save picker.
-          6. Theme controls are in **Settings → Appearance**.
-          
-          Install the server APK over 0.16.18 or the beta test builds; versionCode 1769. Yashi 0.6.6-beta installs over 0.6.5-beta.
+
+          1. Install `yakushi-server-release-<date>.apk` and `yashi-client-beta-0.6.14-beta-<date>.apk`.
+          2. Open Yakushi Server → **Start** → **Open browser** or **Open app**; log in.
+          3. Optional speed profile: **Settings → Performance Mode → On**.
+          4. Export a manga: open it, tap the download icon in the chapter header, choose PDF/JPG and a chapter range. For individual chapters, long-press → **Download**.
+          5. PDF progress/cancel: **Settings → Downloads Queue**. Server saves to `/sdcard/yakushi/`; Yashi auto-saves to **Downloads**.
+          6. Delete downloaded JPGs: long-press chapters → **Delete download**.
+          7. Auto/Performance theme follows the phone's light/dark setting. Appearance controls: **Settings → Appearance** (disabled in Performance Mode).
+
+          Install the server APK over 0.16.19 or the 0.16.83-beta test builds; versionCode 1780. Yashi 0.6.14-beta installs over 0.6.13-beta.
           NOTE_EOF
           )
 
@@ -159,5 +188,5 @@ jobs:
             "$APK_DIR"/yakushi-server-release-*.apk \
             "$YASHI_DIR"/yashi-client-beta-*.apk \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Yakushi Server 0.16.19 + Yashi 0.6.6-beta" \
+            --title "Yakushi Server 0.16.20 + Yashi 0.6.14-beta" \
             --notes "$NOTES"

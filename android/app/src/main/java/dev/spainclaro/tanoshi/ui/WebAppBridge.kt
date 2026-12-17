@@ -1,7 +1,9 @@
 package dev.spainclaro.tanoshi.ui
 
 import android.content.ContentValues
+import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Bitmap.CompressFormat
 import android.graphics.BitmapFactory
 import android.graphics.Paint
 import android.graphics.RectF
@@ -22,12 +24,16 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
 import java.util.Locale
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Bridge exposed to the embedded Tanoshi web UI as `window.TanoshiApp`.
@@ -43,6 +49,12 @@ class WebAppBridge(
 ) {
     private val appContext: Context = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val pdfJobs = ConcurrentHashMap<String, AtomicBoolean>()
+
+    @JavascriptInterface
+    fun isSystemDark(): Boolean =
+        (appContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
 
     /**
      * Writes the backup JSON to the shared Downloads folder (MediaStore on
@@ -105,58 +117,61 @@ class WebAppBridge(
                 (0 until array.length()).map { array.getString(it) }
             }
             if (urls.isEmpty()) return "ERROR|No pages to export"
+            val cancel = AtomicBoolean(false)
+            pdfJobs[fileName] = cancel
             scope.launch {
-                var document: PdfDocument? = null
+                var temp: File? = null
                 try {
-                    val pdf = PdfDocument()
-                    document = pdf
-                    urls.forEachIndexed { index, rawUrl ->
-                        val bitmap = downloadBitmap(rawUrl)
-                            ?: error("Could not load page ${index + 1}")
-                        try {
-                            val pageInfo = PdfDocument.PageInfo.Builder(
-                                595,
-                                842,
-                                index + 1,
-                            ).create()
-                            val page = pdf.startPage(pageInfo)
-                            val scale = minOf(
-                                595f / bitmap.width.toFloat(),
-                                842f / bitmap.height.toFloat(),
-                            )
-                            val width = bitmap.width * scale
-                            val height = bitmap.height * scale
-                            page.canvas.drawBitmap(
-                                bitmap,
-                                null,
-                                RectF(
-                                    (595f - width) / 2f,
-                                    (842f - height) / 2f,
-                                    (595f + width) / 2f,
-                                    (842f + height) / 2f,
-                                ),
-                                Paint(Paint.FILTER_BITMAP_FLAG),
-                            )
-                            pdf.finishPage(page)
-                        } finally {
-                            bitmap.recycle()
-                        }
-                    }
                     val safeName = sanitizeFileName(fileName)
                     val exportDir = File(
                         Environment.getExternalStorageDirectory(),
                         "yakushi",
                     )
-                    val target = File(exportDir, safeName)
                     val canWriteDirectly = Build.VERSION.SDK_INT < Build.VERSION_CODES.R ||
                         Environment.isExternalStorageManager()
-                    val location = if (canWriteDirectly) {
+                    val directory = if (canWriteDirectly) {
                         if (!exportDir.isDirectory) exportDir.mkdirs()
-                        FileOutputStream(target).use { pdf.writeTo(it) }
+                        exportDir
+                    } else {
+                        appContext.cacheDir
+                    }
+                    temp = File(directory, ".$safeName.${UUID.randomUUID()}.tmp")
+                    FileOutputStream(temp).use { output ->
+                        val writer = PdfStreamWriter(output)
+                        dispatchPdfProgress(fileName, 0, urls.size)
+                        urls.forEachIndexed { index, rawUrl ->
+                            if (cancel.get()) error("Cancelled")
+                            val bitmap = runCatching { downloadBitmap(rawUrl) }
+                                .getOrNull()
+                                ?: error("Could not download page ${index + 1}")
+                            try {
+                                if (cancel.get()) error("Cancelled")
+                                val jpeg = ByteArrayOutputStream().use { bytes ->
+                                    if (!bitmap.compress(CompressFormat.JPEG, 86, bytes)) {
+                                        error("Could not encode page ${index + 1}")
+                                    }
+                                    bytes.toByteArray()
+                                }
+                                writer.addJpegPage(jpeg, bitmap.width, bitmap.height)
+                            } finally {
+                                bitmap.recycle()
+                            }
+                            dispatchPdfProgress(fileName, index + 1, urls.size)
+                        }
+                        if (cancel.get()) error("Cancelled")
+                        writer.finish()
+                    }
+                    if (cancel.get()) error("Cancelled")
+                    val location = if (canWriteDirectly) {
+                        val target = File(exportDir, safeName)
+                        if (target.exists()) target.delete()
+                        val file = temp
+                        if (file == null || !file.renameTo(target)) {
+                            file?.copyTo(target, overwrite = true)
+                            file?.delete()
+                        }
                         target.absolutePath
                     } else {
-                        val temp = File(appContext.cacheDir, safeName)
-                        FileOutputStream(temp).use { pdf.writeTo(it) }
                         val saved = writeBytesToDownloads(
                             safeName,
                             "application/pdf",
@@ -165,40 +180,76 @@ class WebAppBridge(
                         temp.delete()
                         saved
                     }
-                    pdf.close()
-                    document = null
-                    dispatchPdfResult(true, location, null)
+                    temp = null
+                    dispatchPdfResult(true, location, null, fileName)
                 } catch (t: Throwable) {
-                    runCatching { document?.close() }
-                    Log.w(TAG, "Could not export PDF", t)
-                    dispatchPdfResult(false, null, t.message ?: "unknown error")
+                    val cancelled = t.message == "Cancelled" || cancel.get()
+                    if (!cancelled) Log.w(TAG, "Could not export PDF", t)
+                    dispatchPdfResult(
+                        false,
+                        null,
+                        if (cancelled) "Cancelled" else (t.message ?: "unknown error"),
+                        fileName,
+                    )
+                } finally {
+                    temp?.delete()
+                    pdfJobs.remove(fileName)
                 }
             }
             "OK|started"
         } catch (t: Throwable) {
+            pdfJobs.remove(fileName)
             Log.w(TAG, "Could not start PDF export", t)
             "ERROR|${t.message ?: "unknown error"}"
         }
     }
 
-    private fun downloadBitmap(rawUrl: String): Bitmap? {
-        val url = runCatching { URI.create(rawUrl).toURL() }.getOrNull() ?: return null
-        val connection = url.openConnection() as HttpURLConnection
-        return try {
-            connection.connectTimeout = 20_000
-            connection.readTimeout = 120_000
-            connection.instanceFollowRedirects = true
-            connection.setRequestProperty("User-Agent", "Yakushi-Server-Android")
-            connection.inputStream.use { BitmapFactory.decodeStream(it) }
-        } finally {
-            runCatching { connection.disconnect() }
-        }
+    @JavascriptInterface
+    fun cancelPdfExport(fileName: String): String {
+        pdfJobs[fileName]?.set(true)
+        return "OK"
     }
 
-    private fun dispatchPdfResult(ok: Boolean, path: String?, error: String?) {
+    private fun downloadBitmap(rawUrl: String): Bitmap? {
+        val url = runCatching { URI.create(rawUrl).toURL() }.getOrNull() ?: return null
+        var lastError: Throwable? = null
+        repeat(3) { attempt ->
+            val connection = url.openConnection() as HttpURLConnection
+            try {
+                connection.connectTimeout = 20_000
+                connection.readTimeout = 120_000
+                connection.instanceFollowRedirects = true
+                connection.setRequestProperty("User-Agent", "Yakushi-Server-Android")
+                val status = connection.responseCode
+                if (status !in 200..299) error("HTTP $status")
+                return connection.inputStream.use { BitmapFactory.decodeStream(it) }
+            } catch (t: Throwable) {
+                lastError = t
+                if (attempt < 2) Thread.sleep(750L * (attempt + 1))
+            } finally {
+                runCatching { connection.disconnect() }
+            }
+        }
+        Log.w(TAG, "page image download failed: $rawUrl", lastError)
+        return null
+    }
+
+    private fun dispatchPdfProgress(fileName: String, current: Int, total: Int) {
+        val view = webViewProvider() ?: return
+        val detail = JSONObject().apply {
+            put("name", fileName)
+            put("current", current)
+            put("total", total)
+        }
+        val script = "window.dispatchEvent(new CustomEvent('yakushi-pdf-progress',{detail:$detail}));"
+        view.post { runCatching { view.evaluateJavascript(script, null) } }
+    }
+
+    private fun dispatchPdfResult(ok: Boolean, path: String?, error: String?, fileName: String) {
         val view = webViewProvider() ?: return
         val detail = JSONObject().apply {
             put("ok", ok)
+            put("name", fileName)
             if (path != null) put("path", path) else put("error", error ?: "unknown error")
         }
         val script = "window.dispatchEvent(new CustomEvent('yakushi-pdf-done',{detail:$detail}));"

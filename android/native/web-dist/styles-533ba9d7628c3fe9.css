@@ -2561,3 +2561,291 @@ body.font-white ::placeholder {
 
 /* Manga-card titles keep their existing own color rules; the :where()
    selector above intentionally has lower specificity than .manga-cover .title. */
+/* PDF export progress shown at the top of Settings -> Downloads Queue. */
+.pdf-export-jobs {
+  margin: 0.5rem 0 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.pdf-export-job {
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.8rem;
+  background: var(--ui-glass-bg-strong, rgba(30, 34, 40, 0.9));
+  border: 1px solid var(--ui-glass-border, rgba(255, 255, 255, 0.2));
+}
+
+.pdf-export-job-title {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.pdf-export-job-state {
+  margin: 0.2rem 0 0.45rem;
+  font-size: 0.82em;
+  opacity: 0.85;
+}
+
+.pdf-export-job-track {
+  height: 0.45rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color, #fff) 18%, transparent);
+}
+
+.pdf-export-job-bar {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary-color, #60a5fa);
+  transition: width 200ms linear;
+}
+
+.pdf-export-job-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.pdf-export-cancel {
+  flex: 0 0 auto;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--ui-glass-border, rgba(255, 255, 255, 0.25));
+  background: transparent;
+  color: var(--color, #fff);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.pdf-export-cancel:disabled {
+  opacity: 0.6;
+}
+
+/* Performance mode: flat, opaque UI with every effect/animation/shadows off.
+   Uses the system light/dark theme (themed palette is cleared in JS). */
+body.performance-mode {
+  background-image: none !important;
+  --ui-glass-bg: #f4f4f4;
+  --ui-glass-bg-strong: #f4f4f4;
+  --ui-glass-border: #d4d4d4;
+  --ui-glass-shadow: none;
+  --ui-glass-blur: none;
+  --card-glass-background: #f4f4f4;
+  --card-glass-border: #d4d4d4;
+  --card-glass-shadow: none;
+  --card-title-background: #f4f4f4;
+  --card-title-color: var(--color);
+}
+
+body.performance-mode.dark {
+  --ui-glass-bg: #121212;
+  --ui-glass-bg-strong: #121212;
+  --ui-glass-border: #333333;
+  --card-glass-background: #121212;
+  --card-glass-border: #333333;
+  --card-title-background: #121212;
+}
+
+body.performance-mode *,
+body.performance-mode *::before,
+body.performance-mode *::after {
+  animation: none !important;
+  transition: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  scroll-behavior: auto !important;
+}
+
+body.performance-mode * {
+  text-shadow: none !important;
+}
+
+body.performance-mode .manga-cover {
+  background: var(--card-glass-background) !important;
+  border-color: var(--card-glass-border) !important;
+  filter: none !important;
+}
+
+body.performance-mode .manga-cover-bg,
+body.performance-mode .manga-cover::before {
+  display: none !important;
+}
+
+body.performance-mode .manga-cover .title {
+  background: var(--card-glass-background) !important;
+  color: var(--color) !important;
+  border-top-color: var(--card-glass-border) !important;
+}
+
+body.performance-mode .manga-cover .title span {
+  color: var(--color) !important;
+}
+
+body.performance-mode .manga-cover img,
+body.performance-mode .manga-cover .unread-badge {
+  filter: none !important;
+}
+
+/* Appearance is unavailable while Performance mode is active. */
+body.performance-mode .settings-page a[href="/settings/appearance"] {
+  opacity: 0.4;
+  pointer-events: none;
+  filter: grayscale(1) !important;
+}
+
+body.performance-mode .appearance-settings {
+  opacity: 0.45;
+  pointer-events: none;
+  filter: grayscale(1) !important;
+}
+
+body.performance-mode .appearance-settings * {
+  pointer-events: none !important;
+}
+
+/* Performance mode: plain thumbnails (no polaroid card/title block) and
+   explicit readable system-theme text colors. */
+body.performance-mode {
+  --color: #111111;
+}
+
+body.performance-mode.dark {
+  --color: #ffffff;
+}
+
+body.performance-mode,
+body.performance-mode.dark {
+  color: var(--color) !important;
+}
+
+body.performance-mode .manga-grid {
+  gap: 0.5rem;
+}
+
+body.performance-mode .manga-cover {
+  display: block !important;
+  position: relative !important;
+  height: auto !important;
+  aspect-ratio: 2/3;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0.375rem !important;
+  overflow: hidden;
+  background: var(--manga-cover-background-color) !important;
+  contain: layout paint;
+  content-visibility: auto;
+}
+
+body.performance-mode .manga-cover > img {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+  object-fit: cover;
+  border: none !important;
+  border-radius: 0.375rem !important;
+  background: var(--manga-cover-background-color) !important;
+}
+
+body.performance-mode .manga-cover .title {
+  position: absolute !important;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: auto !important;
+  min-height: 0 !important;
+  max-height: 3.2rem;
+  padding: 1.6rem 0.45rem 0.4rem !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0)) !important;
+  color: #ffffff !important;
+  font-size: 0.78rem !important;
+  line-height: 1.2 !important;
+}
+
+body.performance-mode .manga-cover .title span {
+  color: #ffffff !important;
+  -webkit-line-clamp: 2;
+}
+
+body.performance-mode .manga-cover .unread-badge {
+  top: 0.35rem;
+  right: 0.35rem;
+  box-shadow: none !important;
+  background: rgba(0, 0, 0, 0.72) !important;
+  border-color: rgba(255, 255, 255, 0.45) !important;
+  color: #ffffff !important;
+}
+
+body.performance-mode {
+  overscroll-behavior-y: contain;
+}
+
+/* Keep performance thumbnails' fallback surface flat and opaque too. */
+body.performance-mode {
+  --manga-cover-background-color: #f4f4f4;
+}
+
+body.performance-mode.dark {
+  --manga-cover-background-color: #121212;
+}
+
+/* Performance mode owns all text/icon colors so a leftover font-color theme
+   can never produce black text on the dark system surface. */
+body.performance-mode :where(button, a, span, div, label, p, li, h1, h2, h3, h4, h5, h6, input, textarea, select, option, th, td, strong, small, em, svg) {
+  color: var(--color) !important;
+}
+
+body.performance-mode .manga-cover .title,
+body.performance-mode .manga-cover .title span {
+  color: #ffffff !important;
+}
+
+/* Performance mode keeps the reader-settings popup dismiss animation, sped up.
+   The off-screen transform is also a fallback if animations are suppressed. */
+body.performance-mode .reader-settings.modal.animate__animated {
+  animation-duration: 0.1s !important;
+  animation-fill-mode: both !important;
+  animation-timing-function: linear !important;
+}
+
+body.performance-mode .reader-settings.modal.animate__slideInUp {
+  animation-name: slideInUp !important;
+}
+
+body.performance-mode .reader-settings.modal.animate__slideOutDown {
+  animation-name: slideOutDown !important;
+  transform: translateY(110%) !important;
+}
+
+/* Performance mode keeps the reader top/bottom bar hide animations (very
+   fast), with an off-screen fallback so bars can never stay stuck on screen. */
+body.performance-mode .topbar.animate__animated,
+body.performance-mode .reader-bottombar.animate__animated {
+  animation-duration: 0.1s !important;
+  animation-fill-mode: both !important;
+  animation-timing-function: linear !important;
+}
+
+body.performance-mode .topbar.animate__slideInDown {
+  animation-name: slideInDown !important;
+}
+
+body.performance-mode .topbar.animate__slideOutUp {
+  animation-name: slideOutUp !important;
+  transform: translateY(-110%) !important;
+}
+
+body.performance-mode .reader-bottombar.animate__slideInUp {
+  animation-name: slideInUp !important;
+}
+
+body.performance-mode .reader-bottombar.animate__slideOutDown {
+  animation-name: slideOutDown !important;
+  transform: translateY(110%) !important;
+}
