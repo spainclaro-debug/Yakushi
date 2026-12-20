@@ -40,6 +40,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.net.URI
 import java.net.URL
 import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Full-screen, edge-to-edge viewer for a Yakushi server.
@@ -54,8 +55,9 @@ class ViewerActivity : Activity() {
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
     private var pendingSaveContent: String? = null
     private var pendingSaveBytes: ByteArray? = null
-    private var lastPdfName: String = "manga-export.pdf"
+    @Volatile private var lastPdfName: String = "manga-export.pdf"
     private val pdfCancelled = AtomicBoolean(false)
+    @Volatile private var webViewUserAgent: String = "Yashi-Android"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -90,6 +92,9 @@ class ViewerActivity : Activity() {
             settings.loadsImagesAutomatically = true
             CookieManager.getInstance().setAcceptCookie(true)
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+            webViewUserAgent = settings.userAgentString
+                ?.takeIf { it.isNotBlank() }
+                ?: "Yashi-Android"
             addJavascriptInterface(BackupBridge(), "YashiAndroid")
             webChromeClient = object : WebChromeClient() {
                 override fun onShowFileChooser(
@@ -100,9 +105,9 @@ class ViewerActivity : Activity() {
                     fileChooserCallback?.onReceiveValue(null)
                     fileChooserCallback = callback
                     if (callback == null) return false
-                    val accept = params?.acceptTypes
+                    val rawAccept = params?.acceptTypes
                         ?.firstOrNull { it.isNotBlank() && it != "*/*" }
-                        ?: "*/*"
+                    val accept = rawAccept?.takeIf { it.contains('/') } ?: "*/*"
                     val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
                         type = accept
@@ -204,6 +209,7 @@ class ViewerActivity : Activity() {
     }
 
     override fun onDestroy() {
+        pdfCancelled.set(true)
         fileChooserCallback?.onReceiveValue(null)
         fileChooserCallback = null
         if (::webView.isInitialized) {
@@ -252,6 +258,7 @@ class ViewerActivity : Activity() {
                     ?.substringAfterLast('/')
                     ?.takeIf { it.isNotBlank() }
                     ?: "manga-export.pdf"
+                pdfCancelled.set(false)
                 runOnUiThread {
                     lastPdfName = name
                     Thread { generatePdfToDownloads(name, urls) }.start()
@@ -316,7 +323,6 @@ class ViewerActivity : Activity() {
     }
 
     private fun generatePdfToDownloads(fileName: String, urls: List<String>) {
-        pdfCancelled.set(false)
         val temp = File(cacheDir, "pdf-export.tmp")
         try {
             FileOutputStream(temp).use { output ->
@@ -412,10 +418,28 @@ class ViewerActivity : Activity() {
                 connection.connectTimeout = 20_000
                 connection.readTimeout = 120_000
                 connection.instanceFollowRedirects = true
-                connection.setRequestProperty("User-Agent", "Yashi-Android")
+                connection.setRequestProperty("User-Agent", webViewUserAgent)
+                val cookies = runCatching { CookieManager.getInstance().getCookie(rawUrl) }.getOrNull()
+                if (!cookies.isNullOrBlank()) {
+                    connection.setRequestProperty("Cookie", cookies)
+                }
                 val status = connection.responseCode
                 if (status !in 200..299) error("HTTP $status")
-                return connection.inputStream.use { BitmapFactory.decodeStream(it) }
+                val bytes = connection.inputStream.use { it.readBytes() }
+                if (bytes.isEmpty()) error("Empty image")
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) error("Invalid image")
+                var sampleSize = 1
+                while (bounds.outWidth / sampleSize > 2400 || bounds.outHeight / sampleSize > 2400) {
+                    sampleSize *= 2
+                }
+                return BitmapFactory.decodeByteArray(
+                    bytes,
+                    0,
+                    bytes.size,
+                    BitmapFactory.Options().apply { inSampleSize = sampleSize },
+                )
             } catch (t: Throwable) {
                 lastError = t
                 if (attempt < 2) Thread.sleep(750L * (attempt + 1))
@@ -428,14 +452,33 @@ class ViewerActivity : Activity() {
     }
 
     private fun dispatchPdfProgress(current: Int, total: Int) {
-        val script = "window.dispatchEvent(new CustomEvent('yakushi-pdf-progress',{detail:{name:'${'$'}{lastPdfName}',current:$current,total:$total}}));"
-        webView.post { runCatching { webView.evaluateJavascript(script, null) } }
+        if (!::webView.isInitialized) return
+        val detail = JSONObject().apply {
+            put("name", lastPdfName)
+            put("current", current)
+            put("total", total)
+        }
+        val script = "window.dispatchEvent(new CustomEvent('yakushi-pdf-progress',{detail:$detail}));"
+        webView.post {
+            if (!isFinishing && !isDestroyed) {
+                runCatching { webView.evaluateJavascript(script, null) }
+            }
+        }
     }
 
     private fun dispatchPdfResult(ok: Boolean, detail: String) {
-        val safe = detail.replace("\\", "\\\\").replace("'", "\\'")
-        val script = "window.dispatchEvent(new CustomEvent('yakushi-pdf-done',{detail:{ok:$ok,name:'${'$'}{lastPdfName}',${if (ok) "path" else "error"}:'$safe'}}));"
-        webView.post { runCatching { webView.evaluateJavascript(script, null) } }
+        if (!::webView.isInitialized) return
+        val payload = JSONObject().apply {
+            put("ok", ok)
+            put("name", lastPdfName)
+            if (ok) put("path", detail) else put("error", detail)
+        }
+        val script = "window.dispatchEvent(new CustomEvent('yakushi-pdf-done',{detail:$payload}));"
+        webView.post {
+            if (!isFinishing && !isDestroyed) {
+                runCatching { webView.evaluateJavascript(script, null) }
+            }
+        }
     }
 
     companion object {
@@ -457,14 +500,30 @@ class ViewerActivity : Activity() {
                 event.preventDefault();
                 event.stopPropagation();
                 fetch(href)
-                  .then(function (response) { return response.text(); })
-                  .then(function (text) {
-                    if (window.YashiAndroid && window.YashiAndroid.saveText) {
-                      window.YashiAndroid.saveText(
-                        anchor.getAttribute('download') || 'yakushi-backup.json',
-                        text
-                      );
+                  .then(function (response) { return response.blob(); })
+                  .then(function (blob) {
+                    var name = anchor.getAttribute('download') || 'yakushi-download';
+                    var type = (blob && blob.type) || '';
+                    if (/json|text/i.test(type)) {
+                      return blob.text().then(function (text) {
+                        if (window.YashiAndroid && window.YashiAndroid.saveText) {
+                          window.YashiAndroid.saveText(name, text);
+                        }
+                      });
                     }
+                    return new Promise(function (resolve, reject) {
+                      var reader = new FileReader();
+                      reader.onload = function () {
+                        var result = String(reader.result || '');
+                        var base64 = result.substring(result.indexOf(',') + 1);
+                        if (window.YashiAndroid && window.YashiAndroid.saveBinary) {
+                          window.YashiAndroid.saveBinary(base64, name, type || 'application/octet-stream');
+                        }
+                        resolve();
+                      };
+                      reader.onerror = function () { reject(reader.error); };
+                      reader.readAsDataURL(blob);
+                    });
                   })
                   .catch(function () {});
               }, true);

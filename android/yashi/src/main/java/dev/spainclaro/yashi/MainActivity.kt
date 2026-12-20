@@ -5,7 +5,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.core.view.WindowCompat
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -28,6 +30,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             val theme by store.theme.collectAsStateWithLifecycle()
             val initialServerUrl by pendingServerUrl.collectAsState()
+            val dark = theme.isDark(isSystemInDarkTheme())
+            SideEffect {
+                val background = if (dark) 0xFF101418.toInt() else 0xFFF7FBF8.toInt()
+                @Suppress("DEPRECATION")
+                window.statusBarColor = background
+                @Suppress("DEPRECATION")
+                window.navigationBarColor = background
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = !dark
+                }
+            }
             YashiTheme(theme) {
                 YashiRoot(
                     store = store,
