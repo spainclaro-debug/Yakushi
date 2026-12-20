@@ -2,7 +2,7 @@
 <resources>
     <style name="Theme.Yakushi" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowSplashScreenBackground">@color/ic_launcher_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/yakushi_glyph</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/yakushi_logo</item>
         <item name="android:windowSplashScreenAnimationDuration">200</item>
         <item name="android:windowBackground">@drawable/splash_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>

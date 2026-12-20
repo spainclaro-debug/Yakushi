@@ -18,7 +18,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
@@ -59,12 +62,22 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.spainclaro.tanoshi.R
 import dev.spainclaro.tanoshi.extensions.CatalogExtension
 import dev.spainclaro.tanoshi.extensions.ExtensionRepository
+import dev.spainclaro.tanoshi.extensions.ExtensionRepositoryKind
 import dev.spainclaro.tanoshi.extensions.InstalledExtension
 import dev.spainclaro.tanoshi.extensions.RepositoryFailure
 import dev.spainclaro.tanoshi.ui.ExtensionsUiState
+import dev.spainclaro.tanoshi.ui.KeiyoushiCatalogItem
+import dev.spainclaro.tanoshi.ui.KeiyoushiFailure
+import dev.spainclaro.tanoshi.ui.KeiyoushiInstalledItem
 import dev.spainclaro.tanoshi.ui.components.GlassPillButton
 import dev.spainclaro.tanoshi.ui.components.GlassPillColors
+import dev.spainclaro.tanoshi.ui.components.GlassPillVariant
 import dev.spainclaro.tanoshi.ui.ExtensionsViewModel
+import dev.spainclaro.tanoshi.ui.SOURCE_UNTAGGED_TAG
+import dev.spainclaro.tanoshi.ui.installedKeiyoushiTags
+import dev.spainclaro.tanoshi.ui.installedTanoshiTags
+import dev.spainclaro.tanoshi.ui.keiyoushiExtensionTags
+import dev.spainclaro.tanoshi.ui.sourceLanguageTags
 import java.util.Locale
 import kotlinx.coroutines.launch
 
@@ -84,25 +97,138 @@ fun ExtensionsScreen(
     serverRunning: Boolean,
     onStartServer: () -> Unit,
     onRestartServer: () -> Unit,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var addDialogVisible by rememberSaveable { mutableStateOf(false) }
+    var selectedTab by rememberSaveable { mutableStateOf(0) }
+    var sourceFilter by rememberSaveable { mutableStateOf("") }
+    var showTanoshiSources by rememberSaveable { mutableStateOf(true) }
+    var showKeiyoushiSources by rememberSaveable { mutableStateOf(true) }
     var addRepositoryVisible by rememberSaveable { mutableStateOf(false) }
     var pendingRemoval by remember { mutableStateOf<InstalledExtension?>(null) }
     var pendingRepositoryRemoval by remember { mutableStateOf<ExtensionRepository?>(null) }
+    var pendingKeiyoushiRemoval by remember { mutableStateOf<KeiyoushiInstalledItem?>(null) }
+    var installAllDialogOrigin by remember { mutableStateOf<SourceOrigin?>(null) }
+    var uninstallAllDialogOrigin by remember { mutableStateOf<SourceOrigin?>(null) }
 
     LaunchedEffect(Unit) {
         viewModel.onScreenVisible()
     }
+    LaunchedEffect(selectedTab) {
+        if (selectedTab == 1) {
+            viewModel.loadCatalog()
+            viewModel.refreshKeiyoushi()
+        }
+    }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    val installedTanoshiNames = remember(state.installed) {
+        state.installed.map { it.name }.toSet()
+    }
+    val installedKeiyoushiPackages = remember(state.keiyoushiInstalled) {
+        state.keiyoushiInstalled.map { it.packageName }.toSet()
+    }
+    val installedEntries = remember(state.installed, state.keiyoushiInstalled) {
+        buildList<InstalledSourceEntry> {
+            state.installed.forEach { add(InstalledSourceEntry.Tanoshi(it)) }
+            state.keiyoushiInstalled.forEach { add(InstalledSourceEntry.Keiyoushi(it)) }
+        }.sortedWith(
+            compareBy(
+                { it.sortName.lowercase(Locale.US) },
+                { it.origin.ordinal },
+            ),
+        )
+    }
+    val availableEntries = remember(
+        state.catalog,
+        state.installed,
+        state.keiyoushiCatalog,
+        state.keiyoushiInstalled,
     ) {
-        item {
+        val tanoshi = state.catalog
+            .filter { it.name !in installedTanoshiNames }
+            .map { AvailableSourceEntry.Tanoshi(it) }
+        val keiyoushi = state.keiyoushiCatalog
+            .distinctBy { it.extension.packageName }
+            .filter { it.extension.packageName !in installedKeiyoushiPackages }
+            .map { AvailableSourceEntry.Keiyoushi(it) }
+        (tanoshi + keiyoushi).sortedWith(
+            compareBy(
+                { it.sortName.lowercase(Locale.US) },
+                { it.origin.ordinal },
+            ),
+        )
+    }
+    val query = sourceFilter.trim().lowercase(Locale.US)
+    val filteredAvailable = remember(
+        availableEntries,
+        query,
+        showTanoshiSources,
+        showKeiyoushiSources,
+    ) {
+        availableEntries
+            .filter { entry ->
+                when (entry.origin) {
+                    SourceOrigin.TANOSHI -> showTanoshiSources
+                    SourceOrigin.KEIYOUSHI -> showKeiyoushiSources
+                }
+            }
+            .let { visible ->
+                if (query.isEmpty()) visible else visible.filter { it.matches(query) }
+            }
+    }
+    val keiyoushiUpdateCount = state.keiyoushiInstalled.count { installed ->
+        state.keiyoushiCatalog.any {
+            it.extension.packageName == installed.packageName &&
+                it.extension.versionCode > installed.versionCode
+        }
+    }
+    val updatesAvailable = state.installed.count { it.updateAvailable } + keiyoushiUpdateCount
+    val installTanoshiTagOptions = remember(state.catalog, state.installed) {
+        state.catalog
+            .filter { it.name !in installedTanoshiNames }
+            .flatMap { entry -> sourceLanguageTags(entry.description) }
+            .distinct()
+            .sorted()
+    }
+    val installKeiyoushiTagOptions = remember(state.keiyoushiCatalog, state.keiyoushiInstalled) {
+        state.keiyoushiCatalog
+            .distinctBy { it.extension.packageName }
+            .filter { it.extension.packageName !in installedKeiyoushiPackages }
+            .flatMap { item -> keiyoushiExtensionTags(item.extension) }
+            .distinct()
+            .sorted()
+    }
+    val uninstallTanoshiTagOptions = remember(state.installed) {
+        val tags = state.installed
+            .flatMap { extension -> installedTanoshiTags(extension) }
+            .toSet()
+        tags.filter { it != SOURCE_UNTAGGED_TAG }.sorted() + SOURCE_UNTAGGED_TAG
+    }
+    val uninstallKeiyoushiTagOptions = remember(state.keiyoushiInstalled) {
+        val tags = state.keiyoushiInstalled
+            .flatMap { item -> installedKeiyoushiTags(item) }
+            .toSet()
+        tags.filter { it != SOURCE_UNTAGGED_TAG }.sorted() + SOURCE_UNTAGGED_TAG
+    }
+
+    Column(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(top = 20.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onBack != null) {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.nav_server),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
                 Icon(
                     imageVector = Icons.Filled.Extension,
                     contentDescription = null,
@@ -125,7 +251,6 @@ fun ExtensionsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                val updatesAvailable = state.installed.count { it.updateAvailable }
                 GlassPillButton(
                     text = if (updatesAvailable > 0) {
                         "${stringResource(R.string.extensions_update_all)} ($updatesAvailable)"
@@ -138,11 +263,6 @@ fun ExtensionsScreen(
                     pillHeight = 30.dp,
                     reflectionHeight = 0.dp,
                     showReflection = false,
-                    colors = GlassPillColors(
-                        top = Color(0xFF60A5FA),
-                        bottom = Color(0xFF2563EB),
-                        glow = Color(0xFF3B82F6),
-                    ),
                 )
                 IconButton(
                     onClick = { viewModel.refreshAll() },
@@ -155,173 +275,409 @@ fun ExtensionsScreen(
                     )
                 }
             }
-        }
-
-        item {
-            Text(
-                text = stringResource(R.string.extensions_explanation),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        if (state.catalogLoading) {
-            item {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            }
-        }
-
-        if (state.restartRequired) {
-            item {
-                RestartRequiredBanner(
-                    serverRunning = serverRunning,
-                    onStartServer = onStartServer,
-                    onRestartServer = onRestartServer,
-                )
-            }
-        }
-
-        val installError = state.installError
-        if (installError != null) {
-            item {
-                ErrorBanner(
-                    message = installError,
-                    onDismiss = viewModel::dismissInstallError,
-                )
-            }
-        }
-
-        item {
+            Spacer(Modifier.height(12.dp))
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(
-                    text = stringResource(R.string.extensions_section_repositories),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = { addRepositoryVisible = true }) {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(stringResource(R.string.extensions_repositories_add))
-                }
-            }
-        }
-
-        item {
-            RepositoriesCard(
-                repositories = state.repositories,
-                loaded = state.repositoriesLoaded,
-                onRemove = { repository -> pendingRepositoryRemoval = repository },
-            )
-        }
-
-        if (state.repositoryFailures.isNotEmpty()) {
-            item {
-                RepositoryFailuresCard(
-                    failures = state.repositoryFailures,
-                    onRetry = { viewModel.loadCatalog(force = true) },
-                )
-            }
-        }
-
-        item {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(top = 4.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.extensions_section_installed),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = pluralStringResource(
-                        R.plurals.extensions_installed_count,
-                        state.installed.size,
-                        state.installed.size,
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-
-        if (state.installed.isEmpty()) {
-            item {
-                Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    ),
-                ) {
-                    Text(
-                        text = stringResource(R.string.extensions_installed_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(20.dp),
-                    )
-                }
-            }
-        } else {
-            items(items = state.installed, key = { extension -> extension.name }) { extension ->
-                InstalledExtensionCard(
-                    extension = extension,
-                    busy = state.busy,
-                    installing = state.installingName == extension.name,
-                    installProgress = if (state.installingName == extension.name) {
-                        state.installProgress
+                GlassPillButton(
+                    text = stringResource(R.string.extensions_tab_installed),
+                    onClick = { selectedTab = 0 },
+                    variant = if (selectedTab == 0) {
+                        GlassPillVariant.Primary
                     } else {
-                        null
+                        GlassPillVariant.Secondary
                     },
-                    removing = state.removingName == extension.name,
-                    toggling = state.togglingName == extension.name,
-                    onInstall = viewModel::install,
-                    onRemove = { pendingRemoval = extension },
-                    onSetEnabled = { enabled ->
-                        viewModel.setExtensionEnabled(extension, enabled)
-                    },
+                    modifier = Modifier.weight(1f),
+                    pillHeight = 42.dp,
                 )
+                GlassPillButton(
+                    text = stringResource(R.string.extensions_tab_add),
+                    onClick = { selectedTab = 1 },
+                    variant = if (selectedTab == 1) {
+                        GlassPillVariant.Primary
+                    } else {
+                        GlassPillVariant.Secondary
+                    },
+                    modifier = Modifier.weight(1f),
+                    pillHeight = 42.dp,
+                )
+            }
+            val bulk = state.bulkProgress
+            if (bulk != null) {
+                Spacer(Modifier.height(8.dp))
+                val total = bulk.total.coerceAtLeast(1)
+                val fraction = ((bulk.current - 1).coerceAtLeast(0).toFloat() / total.toFloat())
+                    .coerceIn(0f, 1f)
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    LinearProgressIndicator(
+                        progress = { fraction },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.extensions_bulk_installing,
+                            bulk.current.coerceIn(1, total),
+                            bulk.total,
+                            bulk.label,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
 
-        item {
-            OutlinedButton(
-                onClick = { addDialogVisible = true },
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.extensions_add))
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (state.restartRequired) {
+                item {
+                    RestartRequiredBanner(
+                        serverRunning = serverRunning,
+                        onStartServer = onStartServer,
+                        onRestartServer = onRestartServer,
+                    )
+                }
+            }
+
+            val installError = state.installError
+            if (installError != null) {
+                item {
+                    ErrorBanner(
+                        message = installError,
+                        onDismiss = viewModel::dismissInstallError,
+                    )
+                }
+            }
+
+            if (selectedTab == 0) {
+                item {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(top = 4.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.extensions_section_installed),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = pluralStringResource(
+                                R.plurals.extensions_installed_count,
+                                installedEntries.size,
+                                installedEntries.size,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        GlassPillButton(
+                            text = stringResource(R.string.extensions_uninstall_all_tanoshi),
+                            icon = Icons.Filled.Delete,
+                            variant = GlassPillVariant.Secondary,
+                            enabled = !state.busy && state.installed.isNotEmpty(),
+                            onClick = { uninstallAllDialogOrigin = SourceOrigin.TANOSHI },
+                            modifier = Modifier.weight(1f),
+                            pillHeight = 46.dp,
+                        )
+                        GlassPillButton(
+                            text = stringResource(R.string.extensions_uninstall_all_keiyoushi),
+                            icon = Icons.Filled.Delete,
+                            variant = GlassPillVariant.Secondary,
+                            enabled = !state.busy && state.keiyoushiInstalled.isNotEmpty(),
+                            onClick = { uninstallAllDialogOrigin = SourceOrigin.KEIYOUSHI },
+                            modifier = Modifier.weight(1f),
+                            pillHeight = 46.dp,
+                        )
+                    }
+                }
+                if (installedEntries.isEmpty()) {
+                    item {
+                        EmptySourcesCard(stringResource(R.string.extensions_installed_empty))
+                    }
+                } else {
+                    items(
+                        items = installedEntries,
+                        key = { entry -> entry.key },
+                    ) { entry ->
+                        when (entry) {
+                            is InstalledSourceEntry.Tanoshi -> UnifiedTanoshiInstalledCard(
+                                extension = entry.extension,
+                                busy = state.busy,
+                                installing = state.installingName == entry.extension.name,
+                                installProgress = if (state.installingName == entry.extension.name) {
+                                    state.installProgress
+                                } else {
+                                    null
+                                },
+                                removing = state.removingName == entry.extension.name,
+                                toggling = state.togglingName == entry.extension.name,
+                                onInstall = viewModel::install,
+                                onRemove = { pendingRemoval = entry.extension },
+                                onSetEnabled = { enabled ->
+                                    viewModel.setExtensionEnabled(entry.extension, enabled)
+                                },
+                            )
+
+                            is InstalledSourceEntry.Keiyoushi -> {
+                                val update = state.keiyoushiCatalog.firstOrNull {
+                                    it.extension.packageName == entry.item.packageName &&
+                                        it.extension.versionCode > entry.item.versionCode
+                                }
+                                UnifiedKeiyoushiInstalledCard(
+                                    item = entry.item,
+                                    busy = state.busy,
+                                    installing = state.keiyoushiInstalling == entry.item.packageName,
+                                    update = update,
+                                    onUpdate = { viewModel.installKeiyoushi(it) },
+                                    onRemove = { pendingKeiyoushiRemoval = entry.item },
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                item {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(top = 4.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.extensions_section_repositories),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = { addRepositoryVisible = true }) {
+                            Icon(
+                                imageVector = Icons.Filled.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(stringResource(R.string.extensions_repositories_add))
+                        }
+                    }
+                }
+                item {
+                    RepositoriesCard(
+                        repositories = state.repositories,
+                        loaded = state.repositoriesLoaded,
+                        onRemove = { repository -> pendingRepositoryRemoval = repository },
+                    )
+                }
+                if (state.repositoryFailures.isNotEmpty()) {
+                    item {
+                        RepositoryFailuresCard(
+                            failures = state.repositoryFailures,
+                            onRetry = { viewModel.loadCatalog(force = true) },
+                        )
+                    }
+                }
+                if (state.catalogLoading || state.keiyoushiLoading) {
+                    item {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
+                }
+                if (state.keiyoushiFailures.isNotEmpty()) {
+                    item {
+                        KeiyoushiFailuresCard(
+                            failures = state.keiyoushiFailures,
+                            onRetry = { viewModel.refreshKeiyoushi(force = true) },
+                        )
+                    }
+                }
+                val catalogError = state.catalogError
+                if (catalogError != null) {
+                    item {
+                        Card(
+                            shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer,
+                            ),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.extensions_add_error, catalogError),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                )
+                                TextButton(onClick = { viewModel.loadCatalog(force = true) }) {
+                                    Text(
+                                        text = stringResource(R.string.extensions_add_retry),
+                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                item {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(top = 4.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.extensions_section_add_sources),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = pluralStringResource(
+                                R.plurals.extensions_installed_count,
+                                filteredAvailable.size,
+                                filteredAvailable.size,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                item {
+                    OutlinedTextField(
+                        value = sourceFilter,
+                        onValueChange = { sourceFilter = it },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.extensions_sources_filter)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        GlassPillButton(
+                            text = stringResource(
+                                if (showTanoshiSources) {
+                                    R.string.extensions_toggle_hide_tanoshi
+                                } else {
+                                    R.string.extensions_toggle_show_tanoshi
+                                },
+                            ),
+                            onClick = { showTanoshiSources = !showTanoshiSources },
+                            variant = if (showTanoshiSources) {
+                                GlassPillVariant.Primary
+                            } else {
+                                GlassPillVariant.Secondary
+                            },
+                            modifier = Modifier.weight(1f),
+                            pillHeight = 36.dp,
+                        )
+                        GlassPillButton(
+                            text = stringResource(
+                                if (showKeiyoushiSources) {
+                                    R.string.extensions_toggle_hide_keiyoushi
+                                } else {
+                                    R.string.extensions_toggle_show_keiyoushi
+                                },
+                            ),
+                            onClick = { showKeiyoushiSources = !showKeiyoushiSources },
+                            variant = if (showKeiyoushiSources) {
+                                GlassPillVariant.Primary
+                            } else {
+                                GlassPillVariant.Secondary
+                            },
+                            modifier = Modifier.weight(1f),
+                            pillHeight = 36.dp,
+                        )
+                    }
+                }
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        GlassPillButton(
+                            text = stringResource(R.string.extensions_install_all_tanoshi),
+                            icon = Icons.Filled.Download,
+                            variant = GlassPillVariant.Primary,
+                            enabled = !state.busy && state.catalogLoaded &&
+                                state.catalog.any { it.name !in installedTanoshiNames },
+                            onClick = { installAllDialogOrigin = SourceOrigin.TANOSHI },
+                            modifier = Modifier.weight(1f),
+                            pillHeight = 46.dp,
+                        )
+                        GlassPillButton(
+                            text = stringResource(R.string.extensions_install_all_keiyoushi),
+                            icon = Icons.Filled.Download,
+                            variant = GlassPillVariant.Primary,
+                            enabled = !state.busy && state.keiyoushiCatalog.any {
+                                it.extension.packageName !in installedKeiyoushiPackages
+                            },
+                            onClick = { installAllDialogOrigin = SourceOrigin.KEIYOUSHI },
+                            modifier = Modifier.weight(1f),
+                            pillHeight = 46.dp,
+                        )
+                    }
+                }
+                if (filteredAvailable.isEmpty() && !state.catalogLoading && !state.keiyoushiLoading) {
+                    item {
+                        EmptySourcesCard(
+                            stringResource(
+                                when {
+                                    availableEntries.isEmpty() -> R.string.extensions_available_empty
+                                    !showTanoshiSources && !showKeiyoushiSources ->
+                                        R.string.extensions_available_hidden
+                                    else -> R.string.extensions_available_no_match
+                                },
+                            ),
+                        )
+                    }
+                } else {
+                    items(
+                        items = filteredAvailable,
+                        key = { entry -> entry.key },
+                    ) { entry ->
+                        when (entry) {
+                            is AvailableSourceEntry.Tanoshi -> UnifiedTanoshiAvailableCard(
+                                entry = entry.entry,
+                                busy = state.busy,
+                                installing = state.installingName == entry.entry.name,
+                                installProgress = if (state.installingName == entry.entry.name) {
+                                    state.installProgress
+                                } else {
+                                    null
+                                },
+                                onInstall = { viewModel.install(entry.entry) },
+                            )
+
+                            is AvailableSourceEntry.Keiyoushi -> UnifiedKeiyoushiAvailableCard(
+                                item = entry.item,
+                                busy = state.busy,
+                                installing = state.keiyoushiInstalling == entry.item.extension.packageName,
+                                onInstall = { viewModel.installKeiyoushi(entry.item) },
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                Spacer(Modifier.height(8.dp))
             }
         }
-
-        item {
-            Spacer(Modifier.height(8.dp))
-        }
-    }
-
-    if (addDialogVisible) {
-        AddExtensionDialog(
-            state = state,
-            onDismiss = { addDialogVisible = false },
-            onRetry = { viewModel.loadCatalog(force = true) },
-            onInstall = viewModel::install,
-        )
     }
 
     if (addRepositoryVisible) {
@@ -392,6 +748,784 @@ fun ExtensionsScreen(
             },
         )
     }
+
+    installAllDialogOrigin?.let { origin ->
+        val allTags = if (origin == SourceOrigin.TANOSHI) {
+            installTanoshiTagOptions
+        } else {
+            installKeiyoushiTagOptions
+        }
+        InstallAllTagsDialog(
+            title = stringResource(
+                if (origin == SourceOrigin.TANOSHI) {
+                    R.string.extensions_install_all_title
+                } else {
+                    R.string.extensions_install_all_keiyoushi_title
+                },
+            ),
+            allTags = allTags,
+            busy = state.busy,
+            onDismiss = { installAllDialogOrigin = null },
+            onConfirm = { selectedTags ->
+                installAllDialogOrigin = null
+                if (origin == SourceOrigin.TANOSHI) {
+                    viewModel.installAllTanoshi(selectedTags)
+                } else {
+                    viewModel.installAllKeiyoushi(selectedTags)
+                }
+            },
+        )
+    }
+
+    uninstallAllDialogOrigin?.let { origin ->
+        val allTags = if (origin == SourceOrigin.TANOSHI) {
+            uninstallTanoshiTagOptions
+        } else {
+            uninstallKeiyoushiTagOptions
+        }
+        UninstallAllTagsDialog(
+            title = stringResource(
+                if (origin == SourceOrigin.TANOSHI) {
+                    R.string.extensions_uninstall_all_tanoshi_title
+                } else {
+                    R.string.extensions_uninstall_all_keiyoushi_title
+                },
+            ),
+            allTags = allTags,
+            busy = state.busy,
+            onDismiss = { uninstallAllDialogOrigin = null },
+            onConfirm = { selectedTags ->
+                uninstallAllDialogOrigin = null
+                if (origin == SourceOrigin.TANOSHI) {
+                    viewModel.uninstallAllTanoshi(selectedTags)
+                } else {
+                    viewModel.uninstallAllKeiyoushi(selectedTags)
+                }
+            },
+        )
+    }
+
+    val keiyoushiRemoval = pendingKeiyoushiRemoval
+    if (keiyoushiRemoval != null) {
+        AlertDialog(
+            onDismissRequest = { pendingKeiyoushiRemoval = null },
+            title = { Text(stringResource(R.string.extensions_remove_title)) },
+            text = { Text(stringResource(R.string.extensions_remove_body, keiyoushiRemoval.displayName)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.removeKeiyoushi(keiyoushiRemoval)
+                        pendingKeiyoushiRemoval = null
+                    },
+                    enabled = !state.busy,
+                ) {
+                    Text(
+                        text = stringResource(R.string.extensions_action_remove),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingKeiyoushiRemoval = null }) {
+                    Text(stringResource(R.string.extensions_remove_cancel))
+                }
+            },
+        )
+    }
+}
+
+private enum class SourceOrigin {
+    TANOSHI,
+    KEIYOUSHI,
+}
+
+private sealed interface InstalledSourceEntry {
+    val key: String
+    val sortName: String
+    val origin: SourceOrigin
+
+    data class Tanoshi(val extension: InstalledExtension) : InstalledSourceEntry {
+        override val key: String = "installed-tanoshi-${extension.name}"
+        override val sortName: String = extension.displayName
+        override val origin: SourceOrigin = SourceOrigin.TANOSHI
+    }
+
+    data class Keiyoushi(val item: KeiyoushiInstalledItem) : InstalledSourceEntry {
+        override val key: String = "installed-keiyoushi-${item.packageName}-${item.file.absolutePath}"
+        override val sortName: String = item.displayName
+        override val origin: SourceOrigin = SourceOrigin.KEIYOUSHI
+    }
+}
+
+private sealed interface AvailableSourceEntry {
+    val key: String
+    val sortName: String
+    val origin: SourceOrigin
+
+    fun matches(query: String): Boolean
+
+    data class Tanoshi(val entry: CatalogExtension) : AvailableSourceEntry {
+        override val key: String = "available-tanoshi-${entry.name}"
+        override val sortName: String = entry.displayName
+        override val origin: SourceOrigin = SourceOrigin.TANOSHI
+
+        override fun matches(query: String): Boolean = buildString {
+            append(entry.displayName).append(' ')
+            append(entry.name).append(' ')
+            append(entry.description.orEmpty()).append(' ')
+            append(entry.repoLabel).append(" tanoshi")
+        }.lowercase(Locale.US).contains(query)
+    }
+
+    data class Keiyoushi(val item: KeiyoushiCatalogItem) : AvailableSourceEntry {
+        override val key: String = "available-keiyoushi-${item.extension.packageName}"
+        override val sortName: String = item.extension.name
+        override val origin: SourceOrigin = SourceOrigin.KEIYOUSHI
+
+        override fun matches(query: String): Boolean = buildString {
+            val extension = item.extension
+            append(extension.name).append(' ')
+            append(extension.packageName).append(' ')
+            extension.sources.forEach { source ->
+                append(source.name).append(' ')
+                append(source.language).append(' ')
+            }
+            append("keiyoushi")
+        }.lowercase(Locale.US).contains(query)
+    }
+}
+
+@Composable
+private fun EmptySourcesCard(message: String) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
+    ) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(20.dp),
+        )
+    }
+}
+
+@Composable
+private fun SourceOriginBadge(origin: SourceOrigin) {
+    ExtensionBadge(
+        label = when (origin) {
+            SourceOrigin.TANOSHI -> stringResource(R.string.extensions_origin_tanoshi)
+            SourceOrigin.KEIYOUSHI -> stringResource(R.string.extensions_origin_keiyoushi)
+        },
+    )
+}
+
+@Composable
+private fun UnifiedSourceCard(
+    title: String,
+    origin: SourceOrigin,
+    meta: String,
+    description: String?,
+    badges: @Composable () -> Unit = {},
+    footer: @Composable () -> Unit,
+) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    SourceOriginBadge(origin)
+                }
+                if (meta.isNotBlank()) {
+                    Text(
+                        text = meta,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (!description.isNullOrBlank()) {
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            badges()
+            footer()
+        }
+    }
+}
+
+@Composable
+private fun UnifiedTanoshiInstalledCard(
+    extension: InstalledExtension,
+    busy: Boolean,
+    installing: Boolean,
+    installProgress: Float?,
+    removing: Boolean,
+    toggling: Boolean,
+    onInstall: (CatalogExtension) -> Unit,
+    onRemove: () -> Unit,
+    onSetEnabled: (Boolean) -> Unit,
+) {
+    val catalog = extension.catalog
+    val meta = buildString {
+        append(if (extension.userInstalled) "User-installed Tanoshi plugin" else "Bundled Tanoshi plugin")
+        if (catalog != null) {
+            append(" · ")
+            append(formatSize(catalog.sizeBytes))
+        }
+    }
+    UnifiedSourceCard(
+        title = extension.displayName,
+        origin = SourceOrigin.TANOSHI,
+        meta = meta,
+        description = catalog?.description,
+        badges = {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ExtensionBadge(label = installationBadge(extension))
+                if (catalog?.repoLabel?.isNotBlank() == true) {
+                    ExtensionBadge(label = catalog.repoLabel)
+                }
+                if (catalog?.ported == true) {
+                    ExtensionBadge(label = stringResource(R.string.extensions_badge_ported))
+                }
+                if (extension.updateAvailable) {
+                    ExtensionBadge(
+                        label = stringResource(R.string.extensions_badge_update),
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
+                if (extension.disabled) {
+                    ExtensionBadge(
+                        label = stringResource(R.string.extensions_badge_disabled),
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                }
+            }
+        },
+        footer = {
+            if (installing) {
+                InstallProgress(progress = installProgress)
+            } else {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (catalog != null) {
+                        OutlinedButton(
+                            onClick = { onInstall(catalog) },
+                            enabled = !busy,
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (extension.updateAvailable) {
+                                        R.string.extensions_action_update
+                                    } else {
+                                        R.string.extensions_action_reinstall
+                                    },
+                                ),
+                            )
+                        }
+                    }
+                    TextButton(
+                        onClick = { onSetEnabled(extension.disabled) },
+                        enabled = !busy,
+                    ) {
+                        Text(
+                            stringResource(
+                                if (extension.disabled) {
+                                    R.string.extensions_action_enable
+                                } else {
+                                    R.string.extensions_action_disable
+                                },
+                            ),
+                        )
+                    }
+                    if (extension.userInstalled) {
+                        TextButton(onClick = onRemove, enabled = !busy) {
+                            Text(
+                                text = stringResource(R.string.extensions_action_remove),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
+                    if (removing || toggling) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                        )
+                    }
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun UnifiedKeiyoushiInstalledCard(
+    item: KeiyoushiInstalledItem,
+    busy: Boolean,
+    installing: Boolean,
+    update: KeiyoushiCatalogItem?,
+    onUpdate: (KeiyoushiCatalogItem) -> Unit,
+    onRemove: () -> Unit,
+) {
+    val sourcesLabel = if (item.sourcesLoaded) {
+        stringResource(R.string.extensions_keiyoushi_sources, item.sources.size)
+    } else {
+        stringResource(R.string.extensions_keiyoushi_loading_sources)
+    }
+    val meta = buildString {
+        append("v")
+        append(item.versionName.ifBlank { "?" })
+        append(" · ")
+        append(item.packageName)
+        append(" · ")
+        append(sourcesLabel)
+    }
+    val description = when {
+        !item.sourcesLoaded -> null
+        item.error != null -> stringResource(
+            R.string.extensions_keiyoushi_source_failed,
+            item.error,
+        )
+        item.sources.isNotEmpty() -> stringResource(
+            R.string.extensions_keiyoushi_sources_loaded,
+            item.sources.size,
+            item.sources.joinToString(", "),
+        )
+        else -> null
+    }
+    UnifiedSourceCard(
+        title = item.displayName,
+        origin = SourceOrigin.KEIYOUSHI,
+        meta = meta,
+        description = description,
+        badges = {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ExtensionBadge(label = stringResource(R.string.extensions_keiyoushi_installed))
+                if (update != null) {
+                    ExtensionBadge(
+                        label = stringResource(R.string.extensions_badge_update),
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
+                if (item.error != null) {
+                    ExtensionBadge(
+                        label = stringResource(R.string.extensions_keiyoushi_load_failed_badge),
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                }
+            }
+        },
+        footer = {
+            if (installing) {
+                InstallProgress(progress = null)
+            } else {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (update != null) {
+                        OutlinedButton(
+                            onClick = { onUpdate(update) },
+                            enabled = !busy,
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Text(stringResource(R.string.extensions_keiyoushi_update))
+                        }
+                    }
+                    TextButton(onClick = onRemove, enabled = !busy) {
+                        Text(
+                            text = stringResource(R.string.extensions_keiyoushi_remove),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun UnifiedTanoshiAvailableCard(
+    entry: CatalogExtension,
+    busy: Boolean,
+    installing: Boolean,
+    installProgress: Float?,
+    onInstall: () -> Unit,
+) {
+    val meta = buildString {
+        append(formatSize(entry.sizeBytes))
+        if (entry.repoLabel.isNotBlank()) {
+            append(" · ")
+            append(entry.repoLabel)
+        }
+    }
+    UnifiedSourceCard(
+        title = entry.displayName,
+        origin = SourceOrigin.TANOSHI,
+        meta = meta,
+        description = entry.description,
+        badges = {
+            if (entry.ported) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ExtensionBadge(label = stringResource(R.string.extensions_badge_ported))
+                }
+            }
+        },
+        footer = {
+            if (installing) {
+                InstallProgress(progress = installProgress)
+            } else {
+                Button(
+                    onClick = onInstall,
+                    enabled = !busy,
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.widthIn(min = 96.dp),
+                ) {
+                    Text(stringResource(R.string.extensions_action_install))
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun UnifiedKeiyoushiAvailableCard(
+    item: KeiyoushiCatalogItem,
+    busy: Boolean,
+    installing: Boolean,
+    onInstall: () -> Unit,
+) {
+    val extension = item.extension
+    val languages = extension.sources
+        .map { it.language.trim().lowercase(Locale.US) }
+        .filter { it.isNotEmpty() }
+        .distinct()
+        .sorted()
+        .joinToString(" ") { "($it)" }
+    val sourcesLabel = stringResource(R.string.extensions_keiyoushi_sources, extension.sources.size)
+    val meta = buildString {
+        append("v")
+        append(extension.versionName)
+        if (languages.isNotEmpty()) {
+            append(" ")
+            append(languages)
+        }
+        append(" · ")
+        append(sourcesLabel)
+        if (extension.extensionLib.isNotBlank()) {
+            append(" · ext-lib ")
+            append(extension.extensionLib)
+        }
+    }
+    val description = extension.sources
+        .map { it.name }
+        .distinct()
+        .take(4)
+        .joinToString(", ")
+        .let { names ->
+            if (names.isBlank()) null else {
+                if (extension.sources.size > 4) "$names…" else names
+            }
+        }
+    UnifiedSourceCard(
+        title = extension.name,
+        origin = SourceOrigin.KEIYOUSHI,
+        meta = meta,
+        description = description,
+        footer = {
+            if (installing) {
+                InstallProgress(progress = null)
+            } else {
+                Button(
+                    onClick = onInstall,
+                    enabled = !busy,
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.widthIn(min = 96.dp),
+                ) {
+                    Text(stringResource(R.string.extensions_action_install))
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun InstallAllTagsDialog(
+    title: String,
+    allTags: List<String>,
+    busy: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (Set<String>) -> Unit,
+) {
+    var selectedTags by remember(allTags) { mutableStateOf(allTags.toSet()) }
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = stringResource(R.string.extensions_install_all_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (allTags.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.extensions_install_all_tags_none_available),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        TextButton(
+                            onClick = { selectedTags = allTags.toSet() },
+                            enabled = !busy,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(stringResource(R.string.extensions_install_all_select_all))
+                        }
+                        TextButton(
+                            onClick = { selectedTags = emptySet() },
+                            enabled = !busy,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(stringResource(R.string.extensions_install_all_clear_tags))
+                        }
+                    }
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 220.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        items(allTags.chunked(2)) { rowTags ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                rowTags.forEach { tag ->
+                                    GlassPillButton(
+                                        text = "($tag)",
+                                        onClick = {
+                                            selectedTags = if (tag in selectedTags) {
+                                                selectedTags - tag
+                                            } else {
+                                                selectedTags + tag
+                                            }
+                                        },
+                                        variant = if (tag in selectedTags) {
+                                            GlassPillVariant.Primary
+                                        } else {
+                                            GlassPillVariant.Secondary
+                                        },
+                                        enabled = !busy,
+                                        modifier = Modifier.weight(1f),
+                                        pillHeight = 34.dp,
+                                    )
+                                }
+                                if (rowTags.size < 2) {
+                                    Spacer(Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirm(selectedTags) },
+                enabled = !busy,
+            ) {
+                Text(stringResource(R.string.extensions_install_all_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !busy) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun UninstallAllTagsDialog(
+    title: String,
+    allTags: List<String>,
+    busy: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (Set<String>) -> Unit,
+) {
+    var selectedTags by remember(allTags) { mutableStateOf(emptySet<String>()) }
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = stringResource(R.string.extensions_uninstall_all_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    TextButton(
+                        onClick = { selectedTags = allTags.toSet() },
+                        enabled = !busy,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.extensions_uninstall_all_select_all))
+                    }
+                    TextButton(
+                        onClick = { selectedTags = emptySet() },
+                        enabled = !busy,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.extensions_uninstall_all_clear_tags))
+                    }
+                }
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 220.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    items(allTags.chunked(2)) { rowTags ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            rowTags.forEach { tag ->
+                                GlassPillButton(
+                                    text = "($tag)",
+                                    onClick = {
+                                        selectedTags = if (tag in selectedTags) {
+                                            selectedTags - tag
+                                        } else {
+                                            selectedTags + tag
+                                        }
+                                    },
+                                    variant = if (tag in selectedTags) {
+                                        GlassPillVariant.Primary
+                                    } else {
+                                        GlassPillVariant.Secondary
+                                    },
+                                    enabled = !busy,
+                                    modifier = Modifier.weight(1f),
+                                    pillHeight = 34.dp,
+                                )
+                            }
+                            if (rowTags.size < 2) {
+                                Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(selectedTags) },
+                enabled = !busy && selectedTags.isNotEmpty(),
+            ) {
+                Text(
+                    text = stringResource(R.string.extensions_uninstall_all_confirm),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !busy) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun KeiyoushiFailuresCard(
+    failures: List<KeiyoushiFailure>,
+    onRetry: () -> Unit,
+) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            failures.forEach { failure ->
+                Text(
+                    text = "${failure.label}: ${failure.message}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                )
+            }
+            TextButton(onClick = onRetry) {
+                Text(
+                    text = stringResource(R.string.extensions_failures_retry),
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -445,6 +1579,13 @@ private fun RepositoriesCard(
                                     ExtensionBadge(
                                         label = stringResource(
                                             R.string.extensions_repositories_default,
+                                        ),
+                                    )
+                                } else if (repository.kind == ExtensionRepositoryKind.KEIYOUSHI) {
+                                    Spacer(Modifier.width(8.dp))
+                                    ExtensionBadge(
+                                        label = stringResource(
+                                            R.string.extensions_repositories_keiyoushi,
                                         ),
                                     )
                                 }
@@ -931,6 +2072,31 @@ private fun AddRepositoryDialog(
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    TextButton(
+                        onClick = {
+                            input = "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.pb"
+                            error = null
+                        },
+                        enabled = !adding,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.extensions_repositories_add_keiyoushi))
+                    }
+                    TextButton(
+                        onClick = {
+                            input = "https://raw.githubusercontent.com/keiyoushi/runtime/repo/index.pb"
+                            error = null
+                        },
+                        enabled = !adding,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.extensions_repositories_add_runtime))
+                    }
+                }
                 val currentError = error
                 if (currentError != null) {
                     Text(
@@ -1043,6 +2209,161 @@ private fun catalogActionLabel(installed: InstalledExtension?): Int = when {
     installed == null -> R.string.extensions_action_install
     installed.updateAvailable -> R.string.extensions_action_update
     else -> R.string.extensions_action_reinstall
+}
+
+@Composable
+private fun KeiyoushiInstalledCard(
+    item: KeiyoushiInstalledItem,
+    busy: Boolean,
+    onRemove: () -> Unit,
+) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(verticalAlignment = Alignment.Top) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = item.displayName,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = "v${item.versionName} · ${item.packageName}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                ExtensionBadge(label = stringResource(R.string.extensions_repositories_keiyoushi))
+            }
+            if (item.error != null) {
+                Text(
+                    text = stringResource(R.string.extensions_keiyoushi_source_failed, item.error),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            } else if (item.sources.isNotEmpty()) {
+                Text(
+                    text = stringResource(
+                        R.string.extensions_keiyoushi_sources_loaded,
+                        item.sources.size,
+                        item.sources.joinToString(", "),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onRemove, enabled = !busy) {
+                    Text(
+                        text = stringResource(R.string.extensions_keiyoushi_remove),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun KeiyoushiCatalogRow(
+    entry: KeiyoushiCatalogItem,
+    installed: KeiyoushiInstalledItem?,
+    busy: Boolean,
+    installing: Boolean,
+    onInstall: () -> Unit,
+) {
+    val extension = entry.extension
+    val languages = extension.sources
+        .map { it.language.trim().lowercase(Locale.US) }
+        .filter { it.isNotEmpty() }
+        .distinct()
+        .sorted()
+        .joinToString(" ") { "($it)" }
+    val sourcesLabel = stringResource(
+        R.string.extensions_keiyoushi_sources,
+        extension.sources.size,
+    )
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = extension.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = buildString {
+                        append("v").append(extension.versionName)
+                        if (languages.isNotEmpty()) append(" ").append(languages)
+                        append(" · ").append(sourcesLabel)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (extension.extensionLib.isNotBlank()) {
+                    Text(
+                        text = "ext-lib ${extension.extensionLib}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            when {
+                installing -> CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp,
+                )
+                installed != null && installed.versionCode >= extension.versionCode -> ExtensionBadge(
+                    label = stringResource(R.string.extensions_keiyoushi_installed),
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+                else -> OutlinedButton(
+                    onClick = onInstall,
+                    enabled = !busy,
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Text(
+                        stringResource(
+                            if (installed != null) {
+                                R.string.extensions_keiyoushi_update
+                            } else {
+                                R.string.extensions_keiyoushi_install
+                            },
+                        ),
+                    )
+                }
+            }
+        }
+    }
 }
 
 /** Badge that states where the extension currently comes from. */

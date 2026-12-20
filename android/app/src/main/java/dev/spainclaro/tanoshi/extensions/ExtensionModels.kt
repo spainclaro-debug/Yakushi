@@ -46,10 +46,16 @@ data class CatalogExtension(
  *   [ExtensionManager.DEFAULT_REPO_LABEL] for the built-in repository.
  * @property isDefault true for the built-in repository (never removable).
  */
+enum class ExtensionRepositoryKind {
+    TANOSHI,
+    KEIYOUSHI,
+}
+
 data class ExtensionRepository(
     val catalogUrl: String,
     val label: String,
     val isDefault: Boolean,
+    val kind: ExtensionRepositoryKind = ExtensionRepositoryKind.TANOSHI,
 )
 
 /**

@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.SystemClock
 import android.util.Log
 import dev.spainclaro.tanoshi.server.AppPaths
+import dev.spainclaro.tanoshi.extensions.keiyoushi.KeiyoushiStore
 import dev.spainclaro.tanoshi.settings.AppSettings
 import java.io.File
 import java.io.FileOutputStream
@@ -47,6 +48,7 @@ import org.json.JSONObject
 class ExtensionManager(context: Context) {
 
     private val appContext: Context = context.applicationContext
+    private val keiyoushiStore: KeiyoushiStore by lazy { KeiyoushiStore(appContext) }
 
     // -----------------------------------------------------------------------
     // Repositories
@@ -75,6 +77,17 @@ class ExtensionManager(context: Context) {
                 ),
             )
         }
+        for (repository in keiyoushiStore.repositories()) {
+            if (!seen.add("keiyoushi:${repository.catalogUrl}")) continue
+            repositories.add(
+                ExtensionRepository(
+                    catalogUrl = repository.catalogUrl,
+                    label = repository.label,
+                    isDefault = false,
+                    kind = ExtensionRepositoryKind.KEIYOUSHI,
+                ),
+            )
+        }
         return repositories
     }
 
@@ -100,6 +113,22 @@ class ExtensionManager(context: Context) {
             if (!trimmed.startsWith("https://", ignoreCase = true)) {
                 throw ExtensionException("Only https:// links are supported")
             }
+            val lower = trimmed.lowercase(Locale.US)
+            if (lower.endsWith(".pb") || lower.contains("keiyoushi/extensions")) {
+                keiyoushiStore.addRepository(trimmed).fold(
+                    onSuccess = { repo ->
+                        return Result.success(
+                            ExtensionRepository(
+                                catalogUrl = repo.catalogUrl,
+                                label = repo.label,
+                                isDefault = false,
+                                kind = ExtensionRepositoryKind.KEIYOUSHI,
+                            ),
+                        )
+                    },
+                    onFailure = { throw ExtensionException(it.message ?: "Could not add Keiyoushi repository") },
+                )
+            }
             val githubMatch = GITHUB_REPO_PATTERN.matchEntire(trimmed)
             if (githubMatch == null) {
                 if (!trimmed.endsWith(".json", ignoreCase = true)) {
@@ -116,7 +145,27 @@ class ExtensionManager(context: Context) {
                 )
             }
         } catch (e: ExtensionException) {
-            Result.failure(e)
+            // A GitHub link or .json catalog may be a Keiyoushi/Tachiyomi
+            // repository rather than a Tanoshi plugin catalog.
+            val fallback = if (input.trim().startsWith("https://github.com/", ignoreCase = true) ||
+                input.trim().lowercase(Locale.US).endsWith(".json")
+            ) {
+                keiyoushiStore.addRepository(input.trim()).getOrNull()
+            } else {
+                null
+            }
+            if (fallback != null) {
+                Result.success(
+                    ExtensionRepository(
+                        catalogUrl = fallback.catalogUrl,
+                        label = fallback.label,
+                        isDefault = false,
+                        kind = ExtensionRepositoryKind.KEIYOUSHI,
+                    ),
+                )
+            } else {
+                Result.failure(e)
+            }
         } catch (e: IOException) {
             Result.failure(ExtensionException("Could not reach the repository: ${e.describe()}"))
         } catch (t: Throwable) {
@@ -222,6 +271,17 @@ class ExtensionManager(context: Context) {
             }
             if (target == CATALOG_URL) {
                 throw ExtensionException("The default repository cannot be removed")
+            }
+            if (keiyoushiStore.repositories().any { it.catalogUrl == target }) {
+                return keiyoushiStore.removeRepository(target).fold(
+                    onSuccess = { Result.success(Unit) },
+                    onFailure = { error ->
+                        Result.failure(
+                            if (error is ExtensionException) error
+                            else ExtensionException(error.message ?: "Could not remove the repository"),
+                        )
+                    },
+                )
             }
             val stored = storedRepositoryUrls()
             val remaining = stored.filterNot { it == target }
@@ -353,6 +413,9 @@ class ExtensionManager(context: Context) {
         val entriesByName = LinkedHashMap<String, CatalogExtension>()
         val failures = ArrayList<RepositoryFailure>()
         for (repository in repositories()) {
+            // Keiyoushi/Tachiyomi APK extensions are handled by the Android
+            // extension runtime, not the native Tanoshi .so loader.
+            if (repository.kind == ExtensionRepositoryKind.KEIYOUSHI) continue
             val result = fetchCatalog(repository)
             result.fold(
                 onSuccess = { entries ->

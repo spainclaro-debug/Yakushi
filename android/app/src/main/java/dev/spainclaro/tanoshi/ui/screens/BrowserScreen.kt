@@ -254,6 +254,22 @@ fun BrowserScreen(
                                     if (host == "127.0.0.1" || host == "localhost") {
                                         return false
                                     }
+                                    // Tracker OAuth pages and their local redirect must stay
+                                    // in the WebView so the login token/sessionStorage survives
+                                    // the round trip; all other external sites open the browser.
+                                    val oauthHosts = setOf(
+                                        "myanimelist.net",
+                                        "anilist.co",
+                                        "accounts.google.com",
+                                        "appleid.apple.com",
+                                        "twitter.com",
+                                        "x.com",
+                                        "facebook.com",
+                                        "github.com",
+                                    )
+                                    if (host in oauthHosts || target.pathSegments?.firstOrNull() == "tracker") {
+                                        return false
+                                    }
                                     val intent = Intent(Intent.ACTION_VIEW, target)
                                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                     val opened = runCatching {

@@ -8,7 +8,7 @@
 (function () {
   "use strict";
 
-  var QUERY = "query FetchSources { installedSources(checkUpdate: false) { id name version icon } }";
+  var QUERY = "query FetchSources { installedSources(checkUpdate: false) { id name version icon languages sourceKind } }";
   var PINNED_KEY = "catalogue_list_pinned";
   var FILTER_KEY = "catalogue_sidebar_pinned_only";
   var observer = null;
@@ -76,12 +76,23 @@
     if (toggleInput) toggleInput.checked = pinnedOnlyEnabled();
 
     var entries = [];
-    var re = /"id":(\d+),"name":("(?:\\.|[^"\\])*")/g;
+    var re = /"id":(\d+),"name":("(?:\\.|[^"\\])*")[^}]*?"languages":\[([^\]]*)\][^}]*?"sourceKind":("(?:\\.|[^"\\])*")/g;
     var match;
     while ((match = re.exec(rawJson)) !== null) {
       var name;
       try { name = JSON.parse(match[2]); } catch (_) { continue; }
-      entries.push({ id: match[1], name: name });
+      var languages = [];
+      var langRe = /"((?:\\.|[^"\\])*)"/g;
+      var langMatch;
+      while ((langMatch = langRe.exec(match[3])) !== null) {
+        try {
+          var language = JSON.parse('"' + langMatch[1] + '"');
+          if (language) languages.push(language);
+        } catch (_) {}
+      }
+      var sourceKind = "";
+      try { sourceKind = JSON.parse(match[4]) || ""; } catch (_) {}
+      entries.push({ id: match[1], name: name, languages: languages, sourceKind: sourceKind });
     }
     if (!entries.length) return;
     entries.sort(function (a, b) { return a.name.localeCompare(b.name, undefined, { sensitivity: "base" }); });
@@ -108,7 +119,32 @@
       button.className = "source-sidebar-item" + (source.id === sourceId ? " active" : "");
       button.title = source.name;
       button.type = "button";
-      button.textContent = source.name;
+      var label = document.createElement("span");
+      label.className = "source-sidebar-label";
+      var nameSpan = document.createElement("span");
+      nameSpan.textContent = source.name;
+      label.appendChild(nameSpan);
+      var kind = String(source.sourceKind || "").trim().toLowerCase();
+      if (kind || (source.languages && source.languages.length)) {
+        var tags = document.createElement("span");
+        tags.className = "source-tags";
+        if (kind) {
+          var originTag = document.createElement("span");
+          originTag.className = "source-tag source-origin-tag";
+          originTag.textContent = "(" + kind + ")";
+          tags.appendChild(originTag);
+        }
+        source.languages.forEach(function (language) {
+          var trimmed = String(language).trim();
+          if (!trimmed) return;
+          var tag = document.createElement("span");
+          tag.className = "source-tag";
+          tag.textContent = "(" + trimmed + ")";
+          tags.appendChild(tag);
+        });
+        if (tags.childNodes.length) label.appendChild(tags);
+      }
+      button.appendChild(label);
       button.addEventListener("click", function () {
         window.location.href = "/catalogue/" + source.id;
       });

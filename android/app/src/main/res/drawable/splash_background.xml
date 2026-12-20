@@ -7,7 +7,7 @@
         android:height="160dp"
         android:gravity="center">
         <bitmap
-            android:src="@drawable/yakushi_glyph"
+            android:src="@drawable/yakushi_logo"
             android:gravity="fill" />
     </item>
 </layer-list>

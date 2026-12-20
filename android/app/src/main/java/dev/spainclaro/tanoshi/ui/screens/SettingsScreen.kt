@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Warning
@@ -100,9 +101,8 @@ import kotlinx.coroutines.withContext
 fun SettingsScreen(
     viewModel: ServerViewModel,
     serverRunning: Boolean,
-    themeMode: ThemeMode,
-    onThemeChange: (ThemeMode) -> Unit,
     onShowMessage: (String) -> Unit,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -155,14 +155,21 @@ fun SettingsScreen(
             .padding(horizontal = 20.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Text(
-            text = stringResource(R.string.settings_title),
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-
-        SettingsSection(title = stringResource(R.string.settings_section_appearance)) {
-            AppearanceContent(themeMode = themeMode, onThemeChange = onThemeChange)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.nav_server),
+                        tint = MaterialTheme.colorScheme.onBackground,
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.settings_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
         }
 
         SettingsSection(title = stringResource(R.string.settings_section_server)) {

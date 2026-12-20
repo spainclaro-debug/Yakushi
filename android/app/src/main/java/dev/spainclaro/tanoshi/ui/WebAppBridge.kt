@@ -1,6 +1,11 @@
 package dev.spainclaro.tanoshi.ui
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.ContentValues
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Bitmap.CompressFormat
@@ -16,6 +21,11 @@ import android.provider.MediaStore
 import android.util.Log
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import dev.spainclaro.tanoshi.MainActivity
+import dev.spainclaro.tanoshi.R
 import dev.spainclaro.tanoshi.extensions.ExtensionManager
 import dev.spainclaro.tanoshi.server.TanhoshiService
 import kotlinx.coroutines.CoroutineScope
@@ -34,6 +44,7 @@ import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Bridge exposed to the embedded Tanoshi web UI as `window.TanoshiApp`.
@@ -50,6 +61,60 @@ class WebAppBridge(
     private val appContext: Context = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val pdfJobs = ConcurrentHashMap<String, AtomicBoolean>()
+    private val notificationIds = AtomicInteger(2000)
+
+    /**
+     * Shows a native Android notification for the web UI. Browser Notification
+     * API is unavailable in Android WebView / insecure LAN origins, so the
+     * notification test and chapter-update alerts call this bridge instead.
+     */
+    @JavascriptInterface
+    fun showNotification(title: String, body: String): Boolean {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(appContext, android.Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                return false
+            }
+            val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val channelId = "yakushi_updates"
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                manager.createNotificationChannel(
+                    NotificationChannel(
+                        channelId,
+                        "Yakushi updates",
+                        NotificationManager.IMPORTANCE_DEFAULT,
+                    ).apply {
+                        description = "New chapter and test notifications from Yakushi."
+                    },
+                )
+            }
+            val intent = Intent(appContext, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val pendingIntent = PendingIntent.getActivity(
+                appContext,
+                0,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            val notification = NotificationCompat.Builder(appContext, channelId)
+                .setSmallIcon(R.drawable.yakushi_notification)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .build()
+            NotificationManagerCompat.from(appContext).notify(notificationIds.incrementAndGet(), notification)
+            true
+        } catch (t: Throwable) {
+            Log.w(TAG, "Could not show notification", t)
+            false
+        }
+    }
 
     @JavascriptInterface
     fun isSystemDark(): Boolean =

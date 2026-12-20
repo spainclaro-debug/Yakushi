@@ -18,9 +18,9 @@
   ],
   "start_url": "/",
   "scope": "/",
-  "background_color": "#A51622",
+  "background_color": "#1976D2",
   "display": "standalone",
-  "theme_color": "#A51622",
+  "theme_color": "#1976D2",
   "version": "0.40.0",
   "id": "/",
   "display_override": [

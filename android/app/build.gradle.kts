@@ -7,10 +7,10 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// Version can be overridden from CI (`-PappVersionName=0.16.20 -PappVersionCode=1780`)
+// Version can be overridden from CI (`-PappVersionName=0.16.152-beta -PappVersionCode=1849`)
 // so tagged Android releases always carry an increasing version automatically.
-val appVersionName: String = providers.gradleProperty("appVersionName").orElse("0.16.20").get()
-val appVersionCode: Int = providers.gradleProperty("appVersionCode").orElse("1780").get().toInt()
+val appVersionName: String = providers.gradleProperty("appVersionName").orElse("0.16.152-beta").get()
+val appVersionCode: Int = providers.gradleProperty("appVersionCode").orElse("1849").get().toInt()
 
 // Sideload APK file name, e.g. yakushi-server-release-2026-11-14.apk.
 // CI passes -PapkDate=$(date -u +%F); local builds use the local date so the
@@ -148,6 +148,22 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     // QR code generation for the LAN sharing card (pure Java, no native code).
     implementation("com.google.zxing:core:3.5.3")
+    // Keiyoushi repository index parsing (JSON; protobuf is parsed in-app).
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json-okio:1.9.0")
+    // Keiyoushi extension-lib 1.6 uses CancellableContinuation.resume(Object, Function3)
+    // from newer kotlinx-coroutines. Keep this explicit so Compose/lifecycle
+    // transitive constraints cannot downgrade it to 1.7.x (which crashes
+    // extension OkHttp callbacks with NoSuchMethodError on Android).
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    // Tachiyomi/Mihon extension runtime compatibility layer.
+    implementation("com.squareup.okhttp3:okhttp:5.3.2")
+    implementation("com.squareup.okhttp3:okhttp-brotli:5.3.2")
+    implementation("com.squareup.okhttp3:okhttp-zstd:5.3.2")
+    implementation("org.jsoup:jsoup:1.18.3")
+    implementation("io.reactivex:rxjava:1.3.8")
+    implementation("androidx.preference:preference-ktx:1.2.1")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

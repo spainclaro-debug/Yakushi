@@ -20,6 +20,7 @@ object AppSettings {
     private const val KEY_SERVER_SHOULD_RUN = "server_should_run"
     private const val KEY_THEME_ID = "theme_id"
     private const val KEY_EXTENSION_REPOSITORIES = "extension_repositories"
+    private const val KEY_KEIYOUSHI_REPOSITORIES = "keiyoushi_repositories"
 
     const val DEFAULT_PORT = 8080
     const val DEFAULT_THEME_ID = "dark"
@@ -85,4 +86,9 @@ object AppSettings {
     var extensionRepositoriesJson: String
         get() = requirePrefs().getString(KEY_EXTENSION_REPOSITORIES, "[]") ?: "[]"
         set(value) = requirePrefs().edit().putString(KEY_EXTENSION_REPOSITORIES, value).apply()
+
+    /** User-added Keiyoushi/Tachiyomi repositories as catalog URLs. */
+    var keiyoushiRepositoriesJson: String
+        get() = requirePrefs().getString(KEY_KEIYOUSHI_REPOSITORIES, "[]") ?: "[]"
+        set(value) = requirePrefs().edit().putString(KEY_KEIYOUSHI_REPOSITORIES, value).apply()
 }

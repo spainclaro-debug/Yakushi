@@ -1,12 +1,13 @@
+@charset "UTF-8";
 :root {
   --background-color: rgb(97.0833333333%, 97.0833333333%, 97.0833333333%);
   --background-color-100: rgb(91.25%, 91.25%, 91.25%);
   --background-color-200: rgb(76.6666666667%, 76.6666666667%, 76.6666666667%);
   --modal-background-color: var(--background-color);
-  --topbar-background-color: rgb(91, 116, 155);
+  --topbar-background-color: #1976D2;
   --topbar-button-color: white;
   --topbar-text-color: white;
-  --topbar-bottom-border: 1px solid rgb(26.4383070301%, 33.7015781923%, 45.0322812052%);
+  --topbar-bottom-border: 1px solid rgb(7.1443471005%, 33.7213183146%, 60.0125156446%);
   --bottombar-background-color: white;
   --color: rgb(15.8333333333%, 15.8333333333%, 15.8333333333%);
   --divider-color: rgb(91.25%, 91.25%, 91.25%);
@@ -14,9 +15,9 @@
   --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
   --list-group-background-color: var(--background-color);
   --list-group-border: 1px solid var(--background-color-200);
-  --primary-color: rgb(91, 116, 155);
-  --primary-color-300: rgb(67.3840267814%, 72.6446676231%, 80.8512673362%);
-  --action-button-color: rgb(91, 116, 155);
+  --primary-color: #1976D2;
+  --primary-color-300: rgb(51.8147684606%, 73.153942428%, 94.263662912%);
+  --action-button-color: #1976D2;
   --action-button-background: white;
   --action-button-border: 1px solid rgb(76.6666666667%, 76.6666666667%, 76.6666666667%);
   --edit-action-background: white;
@@ -30,7 +31,7 @@ body.dark {
   --background-color-200: rgb(28.3333333333%, 28.3333333333%, 28.3333333333%);
   --modal-background-color: rgb(9.5833333333%, 9.5833333333%, 9.5833333333%);
   --topbar-background-color: rgb(3.3333333333%, 3.3333333333%, 3.3333333333%);
-  --topbar-button-color: rgb(91, 116, 155);
+  --topbar-button-color: #1976D2;
   --topbar-bottom-border: 1px solid var(--background-color-100);
   --bottombar-background-color: rgb(3.3333333333%, 3.3333333333%, 3.3333333333%);
   --color: rgb(76.6666666667%, 76.6666666667%, 76.6666666667%);
@@ -49,7 +50,7 @@ body.dark {
 
 body.tauri.dark {
   --topbar-background-color: rgb(3.3333333333%, 3.3333333333%, 3.3333333333%);
-  --topbar-button-color: rgb(91, 116, 155);
+  --topbar-button-color: #1976D2;
   --topbar-text-color: white;
   --topbar-bottom-border: 1px solid var(--background-color-100);
 }
@@ -65,7 +66,7 @@ body {
 
 body.tauri {
   --topbar-background-color: white;
-  --topbar-button-color: rgb(91, 116, 155);
+  --topbar-button-color: #1976D2;
   --topbar-text-color: black;
   --topbar-bottom-border: 1px solid rgb(91.25%, 91.25%, 91.25%);
 }
@@ -97,7 +98,7 @@ button,
 .button,
 .action-button {
   font: 100% Helvetica, Roboto, sans-serif;
-  color: rgb(91, 116, 155);
+  color: #1976D2;
   font-family: inherit;
   border: 0;
   background: none;
@@ -144,7 +145,7 @@ input[type=checkbox], input[type=radio] {
   border-radius: 100% !important;
 }
 input[type=checkbox]:checked, input[type=radio]:checked {
-  background-color: rgb(91, 116, 155) !important;
+  background-color: #1976D2 !important;
 }
 input.tri-state[type=checkbox]:indeterminate {
   background-color: var(--background-color-200);
@@ -156,7 +157,7 @@ input.tri-state[type=radio] {
   height: 0;
 }
 input.tri-state[type=radio]:checked + svg {
-  color: rgb(91, 116, 155) !important;
+  color: #1976D2 !important;
   visibility: visible;
 }
 input.tri-state[type=radio] + svg {
@@ -171,7 +172,7 @@ input.error {
 }
 input[type=submit], input[type=button] {
   background-color: transparent;
-  color: rgb(91, 116, 155);
+  color: #1976D2;
 }
 input[type=submit]:hover, input[type=button]:hover {
   opacity: 0.5;
@@ -300,7 +301,7 @@ input[type=submit]:hover, input[type=button]:hover {
 }
 .bottombar a.active,
 .bottombar button.active {
-  color: rgb(91, 116, 155);
+  color: #1976D2;
 }
 .bottombar a:hover, .bottombar a:active,
 .bottombar button:hover,
@@ -368,7 +369,7 @@ input[type=submit]:hover, input[type=button]:hover {
 }
 .edit-action a.active,
 .edit-action button.active {
-  color: rgb(91, 116, 155);
+  color: #1976D2;
 }
 .edit-action a:hover, .edit-action a:active,
 .edit-action button:hover,
@@ -458,7 +459,7 @@ input[type=submit]:hover, input[type=button]:hover {
   position: absolute;
   top: 0;
   right: 0;
-  background-color: rgb(91, 116, 155);
+  background-color: #1976D2;
   color: white;
   margin: 0.25rem;
   padding: 0.25rem;
@@ -573,7 +574,7 @@ input[type=submit]:hover, input[type=button]:hover {
   margin: 0.5rem;
   display: flex;
   flex-grow: 0;
-  color: rgb(91, 116, 155);
+  color: #1976D2;
 }
 
 .update-item {
@@ -847,7 +848,7 @@ input[type=submit]:hover, input[type=button]:hover {
 }
 .spinner .loader {
   border: 0.25rem solid #f3f3f3;
-  border-top: 0.25rem solid rgb(91, 116, 155);
+  border-top: 0.25rem solid #1976D2;
   border-radius: 50%;
   width: 1.5rem;
   height: 1.5rem;
@@ -879,12 +880,12 @@ input[type=submit]:hover, input[type=button]:hover {
    computed by theme_settings.rs for each mode. */
 :root {
   --secondary-color: rgb(76.6666666667%, 76.6666666667%, 76.6666666667%);
-  --accent-color: rgb(26.4383070301%, 33.7015781923%, 45.0322812052%);
+  --accent-color: rgb(7.1443471005%, 33.7213183146%, 60.0125156446%);
 }
 
 body.dark {
   --secondary-color: rgb(28.3333333333%, 28.3333333333%, 28.3333333333%);
-  --accent-color: rgb(67.3840267814%, 72.6446676231%, 80.8512673362%);
+  --accent-color: rgb(51.8147684606%, 73.153942428%, 94.263662912%);
 }
 
 /* Background: accent/neutral at 30% opacity over the mode's base color, so it
@@ -894,8 +895,8 @@ body.themed {
   --background-color-100: color-mix(in srgb, var(--accent-color) 45%, #f4f4f4);
   --background-color-200: color-mix(in srgb, var(--accent-color) 60%, #f4f4f4);
   --modal-background-color: var(--background-color);
-  --topbar-background-color: var(--primary-color);
-  --bottombar-background-color: var(--primary-color);
+  --topbar-background-color: var(--ui-glass-bg-strong);
+  --bottombar-background-color: var(--ui-glass-bg-strong);
   --color: var(--theme-text-light);
 }
 
@@ -970,24 +971,30 @@ body.themed .manga-cover .unread-badge {
    stock cells use --list-group-background-color which resolves at :root, so
    they must be explicitly re-colored for the theme in both modes. */
 body.themed .settings-page .list.group {
-  background-color: var(--theme-cell-light);
-  color: var(--theme-cell-text-light);
+  background-color: var(--ui-glass-bg) !important;
+  color: var(--color) !important;
 }
 
 body.themed.dark .settings-page .list.group {
-  background-color: var(--theme-cell-dark);
-  color: var(--theme-cell-text-dark);
+  background-color: var(--ui-glass-bg) !important;
+  color: var(--color) !important;
 }
 
 body.themed .settings-page .list.group :where(span, div, label, p, a, li, text) {
   color: inherit;
 }
 
-/* Settings panels use the accent color; their text adapts to it. */
+/* Settings panels stay on neutral card surfaces; accent applies to controls. */
 body.themed .reader-settings,
-body.themed .settings-page .content {
-  background-color: var(--accent-color);
-  color: var(--panel-text);
+body.themed.dark .reader-settings {
+  background-color: var(--modal-background-color, var(--background-color));
+  color: var(--color);
+}
+
+body.themed .settings-page .content,
+body.themed.dark .settings-page .content {
+  background-color: transparent;
+  color: var(--color);
 }
 
 body.themed .reader-settings :where(span, label, p, div, a, button, input, text),
@@ -2848,4 +2855,1164 @@ body.performance-mode .reader-bottombar.animate__slideInUp {
 body.performance-mode .reader-bottombar.animate__slideOutDown {
   animation-name: slideOutDown !important;
   transform: translateY(110%) !important;
+}
+
+/* ==========================================================================
+   Reader settings popup — centered modern card with vivid accent controls.
+   Works as a centered dialog on phone, tablet and desktop (no bottom sheet).
+   ========================================================================== */
+@keyframes readerSettingsIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 18px)) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+@keyframes readerSettingsOut {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 12px)) scale(0.96);
+  }
+}
+.reader-settings-background {
+  background: rgba(8, 12, 18, 0.58) !important;
+  opacity: 1 !important;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.reader-settings.modal {
+  --reader-accent: var(--primary-color, #1976D2);
+  top: 50% !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  margin: 0 !important;
+  width: min(92vw, 620px) !important;
+  max-width: none !important;
+  max-height: 86dvh !important;
+  overflow-y: auto !important;
+  box-sizing: border-box;
+  padding: 1.1rem 1.15rem 1.2rem !important;
+  border: 1px solid color-mix(in srgb, var(--reader-accent, var(--primary-color, #1976D2)) 42%, transparent) !important;
+  border-radius: 1.35rem !important;
+  background: var(--modal-background-color, var(--background-color)) !important;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.42), 0 2px 0 rgba(255, 255, 255, 0.12) inset !important;
+  transform: translate(-50%, -50%) !important;
+  z-index: 120 !important;
+  animation-duration: 0.24s !important;
+  animation-fill-mode: both !important;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+}
+
+.reader-settings.modal.animate__slideInUp,
+body.performance-mode .reader-settings.modal.animate__slideInUp {
+  animation-name: readerSettingsIn !important;
+}
+
+.reader-settings.modal.animate__slideOutDown,
+body.performance-mode .reader-settings.modal.animate__slideOutDown {
+  animation-name: readerSettingsOut !important;
+  transform: translate(-50%, -50%) !important;
+  pointer-events: none !important;
+}
+
+body.performance-mode .reader-settings.modal.animate__animated {
+  animation-duration: 0.1s !important;
+}
+
+/* Header: title, Default and Save as compact accent pills. */
+.reader-settings.modal > .reader-settings-header {
+  position: sticky;
+  top: -1.1rem;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: -0.25rem -0.25rem 0.75rem !important;
+  padding: 0.55rem 0.3rem 0.65rem !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--color, #fff) 12%, transparent);
+  background: var(--modal-background-color, var(--background-color));
+}
+
+.reader-settings.modal > .reader-settings-header > span {
+  font-size: 1.25rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em;
+  color: var(--color, #fff);
+}
+
+.reader-settings.modal > .reader-settings-header > div {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.reader-settings.modal > .reader-settings-header button {
+  min-height: 34px;
+  padding: 0.4rem 0.72rem !important;
+  border-radius: 999px !important;
+  border: 1px solid color-mix(in srgb, var(--reader-accent, var(--primary-color, #1976D2)) 45%, transparent) !important;
+  background: transparent !important;
+  color: var(--color, #fff) !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+}
+
+.reader-settings.modal > .reader-settings-header button:last-child {
+  border-color: transparent !important;
+  background: linear-gradient(135deg, var(--reader-accent, var(--primary-color, #1976D2)), color-mix(in srgb, var(--reader-accent, var(--primary-color, #1976D2)) 62%, #000)) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--reader-accent, var(--primary-color, #1976D2)) 35%, transparent);
+}
+
+/* Labels become small, readable section captions. */
+.reader-settings.modal label {
+  display: block;
+  margin: 0.7rem 0.25rem 0.25rem !important;
+  font-size: 0.7rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--reader-accent, var(--primary-color, #1976D2)) 78%, var(--color, #fff)) !important;
+  opacity: 1 !important;
+}
+
+/* Segmented control rows with a vivid active pill. */
+.reader-settings.modal .reader-settings-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.3rem;
+  margin: 0.1rem 0 0.15rem !important;
+  padding: 0.28rem !important;
+  border: 1px solid color-mix(in srgb, var(--color, #fff) 14%, transparent);
+  border-radius: 0.95rem;
+  background: color-mix(in srgb, var(--background-color-100, #222) 86%, transparent) !important;
+}
+
+.reader-settings.modal .reader-settings-row button {
+  min-height: 38px;
+  padding: 0.42rem 0.6rem !important;
+  border: 0;
+  border-radius: 0.7rem !important;
+  background: transparent;
+  color: color-mix(in srgb, var(--color, #fff) 82%, transparent) !important;
+  font-size: 0.84rem !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, transform 140ms ease;
+}
+
+.reader-settings.modal .reader-settings-row button:hover {
+  background: color-mix(in srgb, var(--reader-accent, var(--primary-color, #1976D2)) 14%, transparent) !important;
+  color: var(--color, #fff) !important;
+}
+
+.reader-settings.modal .reader-settings-row button.active {
+  background: linear-gradient(135deg, var(--reader-accent, var(--primary-color, #1976D2)), color-mix(in srgb, var(--reader-accent, var(--primary-color, #1976D2)) 65%, #000)) !important;
+  color: #ffffff !important;
+  box-shadow: 0 5px 16px color-mix(in srgb, var(--reader-accent, var(--primary-color, #1976D2)) 34%, transparent) !important;
+  transform: translateY(-1px);
+}
+
+.reader-settings.modal .reader-settings-row select,
+.reader-settings.modal .reader-settings-row input[type=text] {
+  padding: 0.45rem 0.55rem !important;
+  border: 1px solid color-mix(in srgb, var(--color, #fff) 16%, transparent);
+  border-radius: 0.65rem !important;
+  background: var(--background-color, #111) !important;
+  color: var(--color, #fff) !important;
+  font-size: 0.85rem !important;
+}
+
+/* Filter group / sort option lists must stack vertically and stay inside the
+   modal, never become one horizontally scrolling flex row. */
+.filter-options {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.3rem;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0.1rem 0 0.15rem !important;
+  padding: 0.35rem !important;
+  border: 1px solid color-mix(in srgb, var(--color, #141414) 14%, transparent);
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--background-color-100, #eeeeee) 86%, transparent) !important;
+}
+
+.reader-settings.modal .filter-options {
+  border-color: color-mix(in srgb, var(--color, #fff) 14%, transparent) !important;
+  background: color-mix(in srgb, var(--background-color-100, #222) 86%, transparent) !important;
+}
+
+.filter-options > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.65rem;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+.filter-options > div > label {
+  flex: 1 1 8rem;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0.1rem 0.1rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.filter-options > div > .reader-settings-row {
+  flex: 0 0 auto;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0.1rem 0.2rem !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.filter-options > div > .reader-settings-row input[type=text],
+.filter-options > div > .reader-settings-row input[type=number] {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.filter-options > div > .reader-settings-row select {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.reader-settings.modal {
+  overflow-x: hidden !important;
+  box-sizing: border-box;
+}
+
+.reader-settings.modal > * {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 520px) {
+  .reader-settings.modal {
+    width: calc(100vw - 1.5rem) !important;
+    max-height: 88dvh !important;
+    padding: 1rem 0.95rem 1.05rem !important;
+    border-radius: 1.2rem !important;
+  }
+}
+/* Manga genre chips are clickable catalogue genre searches. */
+.genre-chip {
+  cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--primary-color, #1976D2) 35%, transparent);
+  background: color-mix(in srgb, var(--primary-color, #1976D2) 12%, transparent) !important;
+  color: var(--color, inherit) !important;
+  font: inherit;
+  line-height: inherit;
+  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.genre-chip:hover,
+.genre-chip:focus-visible {
+  background: color-mix(in srgb, var(--primary-color, #1976D2) 24%, transparent) !important;
+  border-color: var(--primary-color, #1976D2);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+/* Unread chapter count badge: solid white in light theme, solid dark in dark
+   theme, overriding glass/polaroid/performance variants consistently. */
+body .manga-cover .unread-badge,
+body.themed .manga-cover .unread-badge,
+body.glass-off .manga-cover .unread-badge,
+body.themed.glass-off .manga-cover .unread-badge,
+body.performance-mode .manga-cover .unread-badge {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  color: #141414 !important;
+  border-color: rgba(0, 0, 0, 0.16) !important;
+  text-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.22) !important;
+}
+
+body.dark .manga-cover .unread-badge,
+body.dark.themed .manga-cover .unread-badge,
+body.dark.glass-off .manga-cover .unread-badge,
+body.dark.themed.glass-off .manga-cover .unread-badge,
+body.dark.performance-mode .manga-cover .unread-badge {
+  background: #1c1c1e !important;
+  background-color: #1c1c1e !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+  text-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.45) !important;
+}
+
+.manga-cover .unread-badge span {
+  color: inherit !important;
+}
+
+/* ==========================================================================
+   Settings pages — modern cards matching the reader-settings popup:
+   rounded surfaces, vivid Material Blue controls, clear section labels.
+   ========================================================================== */
+.settings-page .content {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto !important;
+  padding: 0.25rem 0.25rem 1.5rem !important;
+  box-sizing: border-box;
+  background: transparent !important;
+  color: var(--color) !important;
+}
+
+.settings-page .reader-settings.non-modal {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto 1rem !important;
+  box-sizing: border-box;
+  padding: 1.1rem 1.15rem 1.2rem !important;
+  border: 1px solid color-mix(in srgb, var(--primary-color, #1976D2) 42%, transparent) !important;
+  border-radius: 1.35rem !important;
+  background: var(--modal-background-color, var(--background-color)) !important;
+  color: var(--color) !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.18) !important;
+  animation: none !important;
+}
+
+body.themed .settings-page .reader-settings.non-modal,
+body.themed.glass-off .settings-page .reader-settings.non-modal {
+  background: var(--modal-background-color, var(--background-color)) !important;
+  color: var(--color) !important;
+}
+
+body.themed .settings-page .content :where(span, label, p, div, a, button, input, text),
+body.themed .settings-page .reader-settings :where(span, label, p, div, a, button, input, text) {
+  color: inherit;
+}
+
+/* Header: title + compact Default/Save pills. */
+.settings-page .reader-settings.non-modal > .reader-settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: -0.25rem -0.25rem 0.75rem !important;
+  padding: 0.55rem 0.3rem 0.65rem !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--color, #141414) 12%, transparent);
+}
+
+.settings-page .reader-settings.non-modal > .reader-settings-header > span {
+  font-size: 1.25rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em;
+  color: var(--color) !important;
+}
+
+.settings-page .reader-settings.non-modal > .reader-settings-header > div {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.settings-page .reader-settings.non-modal > .reader-settings-header button {
+  min-height: 34px;
+  padding: 0.4rem 0.72rem !important;
+  border-radius: 999px !important;
+  border: 1px solid color-mix(in srgb, var(--primary-color, #1976D2) 45%, transparent) !important;
+  background: transparent !important;
+  color: var(--color) !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+}
+
+.settings-page .reader-settings.non-modal > .reader-settings-header button:last-child {
+  border-color: transparent !important;
+  background: linear-gradient(135deg, var(--primary-color, #1976D2), color-mix(in srgb, var(--primary-color, #1976D2) 68%, #000)) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--primary-color, #1976D2) 35%, transparent) !important;
+}
+
+/* Labels and descriptions. */
+.settings-page .reader-settings label,
+.settings-page .settings-card-title {
+  color: var(--color) !important;
+}
+
+.settings-page .reader-settings label {
+  display: block;
+  margin: 0.7rem 0.25rem 0.25rem !important;
+  font-size: 0.7rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--primary-color, #1976D2) 78%, var(--color)) !important;
+  opacity: 1 !important;
+}
+
+.settings-page .reader-settings p,
+.settings-page .settings-card-description {
+  margin: 0.1rem 0.25rem 0.65rem !important;
+  font-size: 0.86rem !important;
+  line-height: 1.45;
+  opacity: 0.82;
+}
+
+/* Segmented controls with vivid Material Blue active pill. */
+.settings-page .reader-settings-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.3rem;
+  margin: 0.1rem 0 0.15rem !important;
+  padding: 0.28rem !important;
+  border: 1px solid color-mix(in srgb, var(--color, #141414) 14%, transparent);
+  border-radius: 0.95rem;
+  background: color-mix(in srgb, var(--background-color-100, #eeeeee) 86%, transparent) !important;
+}
+
+.settings-page .reader-settings-row button {
+  min-height: 38px;
+  padding: 0.42rem 0.6rem !important;
+  border: 0;
+  border-radius: 0.7rem !important;
+  background: transparent;
+  color: color-mix(in srgb, var(--color, #141414) 82%, transparent) !important;
+  font-size: 0.84rem !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, transform 140ms ease;
+}
+
+.settings-page .reader-settings-row button:hover {
+  background: color-mix(in srgb, var(--primary-color, #1976D2) 14%, transparent) !important;
+  color: var(--color) !important;
+}
+
+.settings-page .reader-settings-row button.active {
+  background: linear-gradient(135deg, var(--primary-color, #1976D2), color-mix(in srgb, var(--primary-color, #1976D2) 68%, #000)) !important;
+  color: #ffffff !important;
+  box-shadow: 0 5px 16px color-mix(in srgb, var(--primary-color, #1976D2) 34%, transparent) !important;
+  transform: translateY(-1px);
+}
+
+.settings-page .reader-settings-row select,
+.settings-page .reader-settings-row input[type=text],
+.settings-page .content input[type=text],
+.settings-page .content input[type=password],
+.settings-page .content input[type=number] {
+  padding: 0.45rem 0.55rem !important;
+  border: 1px solid color-mix(in srgb, var(--color, #141414) 16%, transparent) !important;
+  border-radius: 0.65rem !important;
+  background: var(--background-color, #ffffff) !important;
+  color: var(--color) !important;
+  font-size: 0.85rem !important;
+  box-sizing: border-box;
+}
+
+/* Rounded cards for backup/restore. */
+.settings-page .settings-card {
+  margin-bottom: 1rem !important;
+  padding: 1.1rem 1.15rem 1.2rem !important;
+  border: 1px solid color-mix(in srgb, var(--primary-color, #1976D2) 42%, transparent) !important;
+  border-radius: 1.35rem !important;
+  background: var(--modal-background-color, var(--background-color)) !important;
+  color: var(--color) !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.18) !important;
+}
+
+.settings-page .settings-card-title {
+  margin: 0 0 0.3rem 0 !important;
+  font-size: 1.05rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.01em;
+}
+
+.settings-page .settings-card-description {
+  margin: 0 0 0.85rem !important;
+}
+
+.settings-page .settings-card-warning {
+  border-color: rgba(245, 158, 11, 0.55) !important;
+  background: color-mix(in srgb, #f59e0b 10%, var(--modal-background-color, var(--background-color))) !important;
+}
+
+.settings-page .settings-card-error {
+  border-color: rgba(239, 68, 68, 0.5) !important;
+  background: color-mix(in srgb, #ef4444 10%, var(--modal-background-color, var(--background-color))) !important;
+}
+
+.settings-page .settings-card > button,
+.settings-page .settings-card > label {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 100% !important;
+  min-height: 44px;
+  padding: 0.55rem 1rem !important;
+  border: none !important;
+  border-radius: 999px !important;
+  background: linear-gradient(135deg, var(--primary-color, #1976D2), color-mix(in srgb, var(--primary-color, #1976D2) 68%, #000)) !important;
+  color: #ffffff !important;
+  font-size: 0.88rem !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--primary-color, #1976D2) 32%, transparent) !important;
+}
+
+/* Category/layout lists as rounded card rows. */
+.settings-page .content ul.list,
+.settings-page .content ul.list.group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0.5rem 0 1rem !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 1.35rem !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible;
+}
+
+.settings-page .content ul.list .list-item,
+.settings-page .content ul.list.group .list-item {
+  margin: 0 !important;
+  padding: 0.65rem 0.75rem !important;
+  border: 1px solid color-mix(in srgb, var(--color, #141414) 14%, transparent) !important;
+  border-radius: 0.95rem !important;
+  background: var(--modal-background-color, var(--background-color)) !important;
+  color: var(--color) !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.08) !important;
+}
+
+.settings-page .content ul.list .list-item:hover,
+.settings-page .content ul.list.group .list-item:hover {
+  border-color: color-mix(in srgb, var(--primary-color, #1976D2) 45%, transparent) !important;
+  background: color-mix(in srgb, var(--primary-color, #1976D2) 8%, var(--modal-background-color, var(--background-color))) !important;
+}
+
+.settings-page .content button {
+  min-height: 34px;
+  padding: 0.4rem 0.78rem !important;
+  border: 1px solid color-mix(in srgb, var(--primary-color, #1976D2) 38%, transparent) !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--color) !important;
+  font-size: 0.8rem !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+}
+
+.settings-page .content button:hover {
+  border-color: var(--primary-color, #1976D2) !important;
+  background: color-mix(in srgb, var(--primary-color, #1976D2) 12%, transparent) !important;
+}
+
+.settings-page .content ul.list .list-item button {
+  min-height: 32px;
+  padding: 0.3rem 0.5rem !important;
+  border-radius: 0.7rem !important;
+}
+
+.settings-page .content > p {
+  margin: 0.35rem 0.25rem 0.75rem !important;
+  font-size: 0.86rem !important;
+  line-height: 1.45;
+  opacity: 0.82;
+}
+
+body.performance-mode .settings-page .reader-settings.non-modal,
+body.performance-mode .settings-page .settings-card,
+body.performance-mode .settings-page .content ul.list .list-item {
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+@media (max-width: 520px) {
+  .settings-page {
+    padding: 0.25rem !important;
+  }
+  .settings-page .reader-settings.non-modal,
+  .settings-page .settings-card {
+    padding: 0.95rem 0.9rem 1rem !important;
+    border-radius: 1.2rem !important;
+  }
+}
+/* User settings profile cards. */
+.settings-page .settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+  min-width: 0;
+}
+
+.settings-page .settings-field-label {
+  font-size: 0.7rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--primary-color, #1976D2) 78%, var(--color)) !important;
+  margin-left: 0.15rem;
+}
+
+.settings-page .settings-field input[type=text],
+.settings-page .settings-field input[type=password] {
+  width: 100% !important;
+  box-sizing: border-box;
+  min-height: 42px;
+  padding: 0.55rem 0.7rem !important;
+  border: 1px solid color-mix(in srgb, var(--color, #141414) 16%, transparent) !important;
+  border-radius: 0.85rem !important;
+  background: var(--background-color, #ffffff) !important;
+  color: var(--color) !important;
+  font-size: 0.86rem !important;
+}
+
+.settings-page .settings-subsection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.85rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid color-mix(in srgb, var(--color, #141414) 12%, transparent);
+}
+
+.settings-page .settings-subcard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.65rem;
+  padding: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--color, #141414) 14%, transparent);
+  border-radius: 0.95rem;
+  background: color-mix(in srgb, var(--background-color-100, #eeeeee) 70%, transparent);
+}
+
+.settings-page .settings-subtitle {
+  margin: 0 0 0.25rem 0;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--color);
+}
+
+.settings-page .settings-hint {
+  margin: 0 0 0.5rem 0;
+  font-size: 0.78rem !important;
+  line-height: 1.4;
+  opacity: 0.78;
+}
+
+.settings-page .settings-hint code {
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.45rem;
+  background: color-mix(in srgb, var(--primary-color, #1976D2) 12%, transparent);
+  color: var(--color);
+  word-break: break-all;
+}
+
+.settings-page .settings-inline-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.settings-page .settings-inline-row .settings-field {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.settings-page .settings-inline-row > button {
+  min-height: 42px;
+  margin-bottom: 0.75rem;
+  white-space: nowrap;
+}
+
+.settings-page .settings-card-buttons {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.settings-page .content .settings-primary-btn {
+  border-color: transparent !important;
+  background: linear-gradient(135deg, var(--primary-color, #1976D2), color-mix(in srgb, var(--primary-color, #1976D2) 68%, #000)) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--primary-color, #1976D2) 32%, transparent) !important;
+}
+
+.settings-page .content .settings-primary-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none !important;
+}
+
+.settings-page .settings-error {
+  display: block;
+  margin: -0.35rem 0 0.55rem 0.2rem;
+  font-size: 0.78rem;
+  color: #dc2626;
+}
+
+.settings-page .tracker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.settings-page .tracker-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.settings-page .tracker-identity img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  border-radius: 0.5rem;
+}
+
+.settings-page .tracker-status {
+  font-size: 0.74rem;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
+.settings-page .tracker-status.connected {
+  color: #16a34a !important;
+  opacity: 1;
+}
+
+.settings-page .tracker-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+@media (max-width: 520px) {
+  .settings-page .settings-inline-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .settings-page .settings-inline-row > button {
+    margin-bottom: 0.75rem;
+  }
+}
+/* Long-press context dialogs (catalogue save, library actions, migrate). */
+.context-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.context-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 12, 18, 0.58);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.context-dialog {
+  position: relative;
+  z-index: 1;
+  width: min(92vw, 460px);
+  max-width: none;
+  max-height: 86dvh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 1.1rem 1.15rem 1.2rem;
+  border: 1px solid color-mix(in srgb, var(--primary-color, #1976D2) 42%, transparent);
+  border-radius: 1.35rem;
+  background: var(--modal-background-color, var(--background-color));
+  color: var(--color);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.42);
+}
+
+.context-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--color, #141414) 12%, transparent);
+}
+
+.context-dialog-kicker {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--primary-color, #1976D2) 78%, var(--color));
+}
+
+.context-dialog-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--color);
+  overflow-wrap: anywhere;
+}
+
+.context-close {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  border: 1px solid color-mix(in srgb, var(--primary-color, #1976D2) 38%, transparent) !important;
+  background: transparent !important;
+  color: var(--color) !important;
+  font-size: 1.2rem !important;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.context-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.context-action {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.65rem 0.85rem !important;
+  border: 1px solid color-mix(in srgb, var(--color, #141414) 14%, transparent) !important;
+  border-radius: 0.95rem !important;
+  background: color-mix(in srgb, var(--background-color-100, #eeeeee) 75%, transparent) !important;
+  color: var(--color) !important;
+  font-size: 0.88rem !important;
+  font-weight: 700 !important;
+  text-align: left;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.context-action:hover {
+  border-color: color-mix(in srgb, var(--primary-color, #1976D2) 48%, transparent) !important;
+  background: color-mix(in srgb, var(--primary-color, #1976D2) 12%, var(--background-color-100, #eeeeee)) !important;
+  transform: translateY(-1px);
+}
+
+/* Category picker inside the shared reader-settings modal shell. */
+.reader-settings.modal > .reader-settings-header > button {
+  min-height: 34px;
+  padding: 0.4rem 0.85rem !important;
+  border-radius: 999px !important;
+  border: none !important;
+  background: linear-gradient(135deg, var(--primary-color, #1976D2), color-mix(in srgb, var(--primary-color, #1976D2) 68%, #000)) !important;
+  color: #ffffff !important;
+  font-size: 0.8rem !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+}
+
+.reader-settings.modal ul.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.reader-settings.modal ul.list .list-item {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  border: 1px solid color-mix(in srgb, var(--color, #141414) 14%, transparent) !important;
+  border-radius: 0.9rem !important;
+  background: color-mix(in srgb, var(--background-color-100, #eeeeee) 78%, transparent) !important;
+  cursor: pointer;
+}
+
+.reader-settings.modal ul.list .list-item:hover {
+  border-color: color-mix(in srgb, var(--primary-color, #1976D2) 48%, transparent) !important;
+}
+
+@media (max-width: 520px) {
+  .context-dialog {
+    width: calc(100vw - 1.5rem);
+    padding: 0.95rem 0.9rem 1rem;
+    border-radius: 1.2rem;
+  }
+}
+/* Source origin badge: (tanoshi) / (keiyoushi). */
+.source-tag.source-origin-tag {
+  background: color-mix(in srgb, var(--primary-color, #1976D2) 20%, transparent);
+  border-color: color-mix(in srgb, var(--primary-color, #1976D2) 55%, transparent);
+  font-weight: 900 !important;
+}
+
+/* Source language tags: (en), (all), (jp), ... */
+.source-tags {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  vertical-align: middle;
+}
+
+.source-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.02rem 0.34rem;
+  border: 1px solid color-mix(in srgb, var(--primary-color, #1976D2) 34%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary-color, #1976D2) 12%, transparent);
+  color: color-mix(in srgb, var(--primary-color, #1976D2) 78%, var(--color, #141414)) !important;
+  font-size: 0.66rem !important;
+  font-weight: 800 !important;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  text-transform: none;
+}
+
+.reader-settings.modal .source-tags,
+.context-dialog .source-tags {
+  display: inline-flex;
+}
+
+.context-action .source-tags {
+  margin-left: 0.35rem;
+}
+
+/* Vanilla sidebar renderer wraps the name and language tags. */
+.source-sidebar-item {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+
+.source-sidebar-label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.source-sidebar-label > span:first-child {
+  overflow-wrap: anywhere;
+}
+
+/* Catalogue landing source rows: name + language tags. */
+.source-item .source-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0.5rem;
+}
+
+.source-item .source-name > span {
+  margin: 0;
+}
+
+.source-item .source-name .source-tags {
+  margin: 0;
+}
+
+.source-item .source-name .source-tag {
+  margin: 0;
+}
+
+/* Accent-only themes: glass-off cards keep the normal black/white surfaces
+   instead of taking the selected accent as their card background. */
+body.themed.glass-off .manga-cover {
+  background: #000000 !important;
+  border-color: #000000 !important;
+}
+
+body.themed.glass-off .manga-cover > img {
+  border-color: #000000 !important;
+}
+
+body.themed.glass-off .manga-cover .title {
+  background: #000000 !important;
+  border-top-color: #1f1f1f !important;
+  color: #ffffff !important;
+}
+
+body.themed.glass-off .manga-cover .title span {
+  color: #ffffff !important;
+}
+
+body.themed.glass-off.dark .manga-cover {
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+}
+
+body.themed.glass-off.dark .manga-cover > img {
+  border-color: #ffffff !important;
+}
+
+body.themed.glass-off.dark .manga-cover .title {
+  background: #ffffff !important;
+  border-top-color: #e5e5e5 !important;
+  color: #000000 !important;
+}
+
+body.themed.glass-off.dark .manga-cover .title span {
+  color: #000000 !important;
+}
+
+/* Appearance settings: stack Theme / Frosted glass blur / Font color
+   vertically inside one card; the nested theme card is flattened so it never
+   overflows horizontally on phones. */
+.settings-page .appearance-settings {
+  display: block !important;
+  width: 100% !important;
+  max-width: 720px !important;
+  margin: 0 auto 1rem !important;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.settings-page .appearance-settings > div {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.settings-page .appearance-settings > .reader-settings.non-modal {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.settings-page .appearance-settings .reader-settings-row {
+  width: 100% !important;
+  box-sizing: border-box;
+  flex-wrap: nowrap;
+}
+
+.settings-page .appearance-settings .reader-settings-row button {
+  flex: 1 1 0 !important;
+  min-width: 0;
+  width: auto !important;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+
+.settings-page .appearance-settings label {
+  display: block;
+  clear: both;
+}
+
+.settings-page .appearance-settings .theme-preset-list {
+  margin: 0.5rem 0;
+  gap: 0.35rem;
+}
+
+.settings-page .appearance-settings .theme-preset-row {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.55rem 0.6rem;
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--background-color-100, #eeeeee) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color, #141414) 14%, transparent);
+}
+
+.settings-page .appearance-settings .theme-preset-row.active {
+  border-color: var(--primary-color, #1976D2);
+  background: color-mix(in srgb, var(--primary-color, #1976D2) 12%, var(--background-color-100, #eeeeee));
+}
+
+.settings-page .appearance-settings .theme-preset-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.settings-page .appearance-settings .theme-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.35rem 0 0.75rem;
+}
+
+.settings-page .appearance-settings .theme-new-btn,
+.settings-page .appearance-settings .theme-actions button,
+.settings-page .appearance-settings .theme-color-swatch {
+  min-height: 34px;
+}
+
+.settings-page .appearance-settings .theme-new-btn,
+.settings-page .appearance-settings .theme-actions button {
+  padding: 0.45rem 0.85rem !important;
+  border-radius: 999px !important;
+  border: 1px solid color-mix(in srgb, var(--primary-color, #1976D2) 38%, transparent) !important;
+  background: transparent !important;
+  color: var(--color) !important;
+  font-size: 0.82rem !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+}
+
+.settings-page .appearance-settings .theme-actions button:last-child {
+  border-color: transparent !important;
+  background: linear-gradient(135deg, var(--primary-color, #1976D2), color-mix(in srgb, var(--primary-color, #1976D2) 68%, #000)) !important;
+  color: #ffffff !important;
+}
+
+@media (max-width: 520px) {
+  .settings-page .appearance-settings .reader-settings-row {
+    gap: 0.2rem;
+    padding: 0.24rem !important;
+  }
+  .settings-page .appearance-settings .reader-settings-row button {
+    padding: 0.4rem 0.35rem !important;
+    font-size: 0.8rem !important;
+  }
 }

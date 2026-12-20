@@ -8,9 +8,14 @@ import android.graphics.Bitmap
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,14 +27,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Article
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Warning
@@ -51,22 +63,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -81,8 +98,7 @@ import dev.spainclaro.tanoshi.ui.components.GlassPillButton
 import dev.spainclaro.tanoshi.ui.components.GlassPillColors
 import dev.spainclaro.tanoshi.ui.components.GlassPillVariant
 import dev.spainclaro.tanoshi.ui.components.ServerStatusCard
-import dev.spainclaro.tanoshi.ui.theme.glassButton
-import dev.spainclaro.tanoshi.ui.theme.glassSurface
+import dev.spainclaro.tanoshi.ui.theme.ThemeMode
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.util.Collections
@@ -104,6 +120,10 @@ fun ServerScreen(
     onStop: () -> Unit,
     onOpenInApp: () -> Unit,
     onViewLogs: () -> Unit,
+    onOpenSources: () -> Unit,
+    onOpenSettings: () -> Unit,
+    themeMode: ThemeMode,
+    onThemeChange: (ThemeMode) -> Unit,
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -117,6 +137,7 @@ fun ServerScreen(
     // Wi-Fi/Ethernet can appear or disappear while this screen is visible, so the
     // address is re-resolved off the main thread every time the screen resumes.
     var lanIpAddress by remember { mutableStateOf<String?>(null) }
+    var showQr by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, context) {
@@ -142,8 +163,8 @@ fun ServerScreen(
     }
 
     // QR encoding is CPU work; produceState caches the bitmap per URL.
-    val qrCodeState by produceState<QrCodeState>(initialValue = QrCodeState.Idle, shareUrl) {
-        value = if (shareUrl == null) {
+    val qrCodeState by produceState<QrCodeState>(initialValue = QrCodeState.Idle, shareUrl, showQr) {
+        value = if (shareUrl == null || !showQr) {
             QrCodeState.Idle
         } else {
             value = QrCodeState.Generating
@@ -156,27 +177,42 @@ fun ServerScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(horizontal = 20.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        Masthead()
+
         ServerStatusCard(snapshot = snapshot)
 
+        Text(
+            text = stringResource(R.string.server_control_eyebrow),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        LifecycleButton(
+            state = snapshot.state,
+            onStart = onStart,
+            onStop = onStop,
+            modifier = Modifier.fillMaxWidth(),
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            GlassPillButton(
+                text = "",
+                icon = Icons.Filled.QrCode,
+                iconContentDescription = stringResource(R.string.server_share_qr_button),
+                onClick = { showQr = true },
+                variant = GlassPillVariant.Secondary,
+                modifier = Modifier.width(56.dp),
+            )
             ActionGlassButton(
                 icon = Icons.Filled.OpenInBrowser,
                 label = stringResource(R.string.server_open_in_browser),
                 enabled = running,
                 onClick = { openExternalBrowser(context, url, onShowMessage) },
-                modifier = Modifier.weight(1f),
-            )
-            LifecycleButton(
-                state = snapshot.state,
-                onStart = onStart,
-                onStop = onStop,
                 modifier = Modifier.weight(1f),
             )
             ActionGlassButton(
@@ -192,16 +228,53 @@ fun ServerScreen(
             ErrorCard(lastError = snapshot.lastError, onViewLogs = onViewLogs)
         }
 
-        ShareOnNetworkCard(
-            lanModeEnabled = lanModeEnabled,
-            lanActive = lanActive,
-            running = running,
-            port = snapshot.port,
-            lanIpAddress = lanIpAddress,
-            shareUrl = shareUrl,
-            qrCodeState = qrCodeState,
-            onShowMessage = onShowMessage,
-        )
+        if (showQr) {
+            Dialog(
+                onDismissRequest = { showQr = false },
+                properties = DialogProperties(
+                    dismissOnBackPress = true,
+                    dismissOnClickOutside = true,
+                    usePlatformDefaultWidth = false,
+                ),
+            ) {
+                // The dialog window is full-screen, so it must dismiss itself
+                // on a backdrop tap; the card wrapper consumes taps inside.
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = { showQr = false },
+                        )
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 360.dp)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = {},
+                            ),
+                    ) {
+                        ShareOnNetworkCard(
+                            lanModeEnabled = lanModeEnabled,
+                            lanActive = lanActive,
+                            running = running,
+                            port = snapshot.port,
+                            lanIpAddress = lanIpAddress,
+                            shareUrl = shareUrl,
+                            qrCodeState = qrCodeState,
+                            onShowMessage = onShowMessage,
+                            onClose = { showQr = false },
+                        )
+                    }
+                }
+            }
+        }
 
         if (!running && !busy && snapshot.state != RunState.ERROR) {
             Text(
@@ -211,7 +284,151 @@ fun ServerScreen(
             )
         }
 
+        ToolsGrid(
+            themeMode = themeMode,
+            onThemeChange = onThemeChange,
+            onSources = onOpenSources,
+            onLogs = onViewLogs,
+            onSettings = onOpenSettings,
+        )
+
         Spacer(Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun ToolsGrid(
+    themeMode: ThemeMode,
+    onThemeChange: (ThemeMode) -> Unit,
+    onSources: () -> Unit,
+    onLogs: () -> Unit,
+    onSettings: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(R.string.server_tools_eyebrow),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            ConsoleTile(
+                icon = Icons.Filled.Extension,
+                title = stringResource(R.string.nav_sources),
+                modifier = Modifier.weight(1f),
+                onClick = onSources,
+            )
+            ConsoleTile(
+                icon = Icons.AutoMirrored.Filled.Article,
+                title = stringResource(R.string.nav_logs),
+                modifier = Modifier.weight(1f),
+                onClick = onLogs,
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            ConsoleTile(
+                icon = Icons.Filled.Settings,
+                title = stringResource(R.string.nav_settings),
+                modifier = Modifier.weight(1f),
+                onClick = onSettings,
+            )
+            val dark = themeMode == ThemeMode.DARK
+            ConsoleTile(
+                icon = if (dark) Icons.Filled.DarkMode else Icons.Filled.LightMode,
+                title = stringResource(R.string.server_tools_theme),
+                subtitle = stringResource(if (dark) R.string.theme_dark else R.string.theme_light),
+                modifier = Modifier.weight(1f),
+                onClick = {
+                    onThemeChange(if (dark) ThemeMode.LIGHT else ThemeMode.DARK)
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ConsoleTile(
+    icon: ImageVector,
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(16.dp)
+    Box(
+        modifier = modifier
+            .aspectRatio(1f)
+            .clip(shape)
+            .background(colors.surface)
+            .border(1.dp, colors.outlineVariant, shape)
+            .clickable(onClick = onClick)
+            .padding(14.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(54.dp)
+                    .background(colors.primaryContainer, RoundedCornerShape(14.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = colors.onPrimaryContainer,
+                    modifier = Modifier.size(32.dp),
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onSurface,
+                textAlign = TextAlign.Center,
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Masthead() {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "Yakushi",
+                style = MaterialTheme.typography.headlineLarge,
+                color = colors.onBackground,
+            )
+        }
+        Image(
+            painter = painterResource(R.drawable.yakushi_logo),
+            contentDescription = stringResource(R.string.app_name),
+            modifier = Modifier
+                .size(48.dp)
+                .clip(RoundedCornerShape(12.dp)),
+            contentScale = ContentScale.Crop,
+        )
     }
 }
 
@@ -283,10 +500,11 @@ private fun ErrorCard(
     onViewLogs: () -> Unit,
 ) {
     Card(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.errorContainer,
         ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f)),
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
@@ -338,6 +556,7 @@ private fun ShareOnNetworkCard(
     shareUrl: String?,
     qrCodeState: QrCodeState,
     onShowMessage: (String) -> Unit,
+    onClose: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val shareable = shareUrl != null && lanIpAddress != null
@@ -349,21 +568,51 @@ private fun ShareOnNetworkCard(
     }
 
     Card(
-        modifier = Modifier.fillMaxWidth().glassSurface(RoundedCornerShape(20.dp)),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
-            modifier = Modifier.padding(20.dp),
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Text(
+                text = stringResource(R.string.server_network_eyebrow),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Filled.QrCode,
-                    contentDescription = stringResource(R.string.server_share_title),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(28.dp),
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.QrCode,
+                        contentDescription = stringResource(R.string.server_share_title),
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = stringResource(R.string.server_share_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
                 )
+                if (onClose != null) {
+                    IconButton(onClick = onClose) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.server_share_close),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
             }
 
             if (!shareable) {
@@ -387,7 +636,7 @@ private fun ShareOnNetworkCard(
                         Box(
                             modifier = Modifier
                                 .size(232.dp)
-                                .background(Color.White, RoundedCornerShape(16.dp))
+                                .background(Color.White, RoundedCornerShape(12.dp))
                                 .padding(12.dp),
                             contentAlignment = Alignment.Center,
                         ) {

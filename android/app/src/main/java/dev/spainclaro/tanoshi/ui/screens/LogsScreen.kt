@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
@@ -59,6 +60,7 @@ fun LogsScreen(
     logs: List<LogLine>,
     onClearLogs: () -> Unit,
     onShowMessage: (String) -> Unit,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -78,6 +80,15 @@ fun LogsScreen(
                 .padding(start = 20.dp, end = 8.dp, top = 20.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (onBack != null) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.nav_server),
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.logs_title),
@@ -180,23 +191,51 @@ fun LogsScreen(
     }
 }
 
+private enum class LogKind(val label: String) {
+    Out("OUT"),
+    Info("INFO"),
+    Warn("WARN"),
+    Debug("DBG"),
+    Error("ERR"),
+    System("SYS"),
+}
+
+/**
+ * Tanoshi's Rust logger writes INFO/WARN lines to stderr, so the stream alone
+ * is not the severity. Read the bracketed level first and fall back to ERR for
+ * unclassified stderr output (panics, native errors, exit failures).
+ */
+private fun classifyLog(line: LogLine): LogKind = when (line.stream) {
+    LogStream.SYSTEM -> LogKind.System
+    LogStream.STDOUT -> LogKind.Out
+    LogStream.STDERR -> {
+        val text = line.text.trimStart()
+        when {
+            text.startsWith("[INFO") -> LogKind.Info
+            text.startsWith("[WARN") -> LogKind.Warn
+            text.startsWith("[ERROR") || text.startsWith("[FATAL") -> LogKind.Error
+            text.startsWith("[DEBUG") || text.startsWith("[TRACE") -> LogKind.Debug
+            else -> LogKind.Error
+        }
+    }
+}
+
 @Composable
 private fun LogRow(line: LogLine) {
     val colors = MaterialTheme.colorScheme
-    val label = when (line.stream) {
-        LogStream.STDOUT -> "OUT"
-        LogStream.STDERR -> "ERR"
-        LogStream.SYSTEM -> "SYS"
+    val kind = classifyLog(line)
+    val labelColor = when (kind) {
+        LogKind.Info -> colors.onSurfaceVariant
+        LogKind.Warn -> colors.tertiary
+        LogKind.Debug -> colors.onSurfaceVariant
+        LogKind.Error -> colors.error
+        LogKind.Out -> colors.onSurfaceVariant
+        LogKind.System -> colors.secondary
     }
-    val labelColor = when (line.stream) {
-        LogStream.STDOUT -> colors.onSurfaceVariant
-        LogStream.STDERR -> colors.error
-        LogStream.SYSTEM -> colors.secondary
-    }
-    val textColor = when (line.stream) {
-        LogStream.STDERR -> colors.error
-        LogStream.SYSTEM -> colors.onSurfaceVariant
-        LogStream.STDOUT -> colors.onSurface
+    val textColor = when (kind) {
+        LogKind.Error -> colors.error
+        LogKind.System -> colors.onSurfaceVariant
+        LogKind.Info, LogKind.Warn, LogKind.Debug, LogKind.Out -> colors.onSurface
     }
 
     Row(modifier = Modifier.fillMaxWidth()) {
@@ -210,12 +249,12 @@ private fun LogRow(line: LogLine) {
         )
         Spacer(Modifier.width(6.dp))
         Text(
-            text = label,
+            text = kind.label,
             fontFamily = FontFamily.Monospace,
             fontSize = 11.sp,
             lineHeight = 15.sp,
             color = labelColor,
-            modifier = Modifier.width(30.dp),
+            modifier = Modifier.width(38.dp),
         )
         Text(
             text = line.text.trimEnd(),
@@ -240,10 +279,6 @@ private fun formatForClipboard(line: LogLine): String {
     val stamp = Instant.ofEpochMilli(line.timestampMillis)
         .atZone(ZoneId.systemDefault())
         .format(clipboardTimeFormatter)
-    val stream = when (line.stream) {
-        LogStream.STDOUT -> "OUT"
-        LogStream.STDERR -> "ERR"
-        LogStream.SYSTEM -> "SYS"
-    }
+    val stream = classifyLog(line).label
     return "$stamp [$stream] ${line.text}"
 }

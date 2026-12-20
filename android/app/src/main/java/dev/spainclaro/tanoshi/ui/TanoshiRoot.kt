@@ -3,6 +3,7 @@ package dev.spainclaro.tanoshi.ui
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -64,16 +65,13 @@ import dev.spainclaro.tanoshi.server.TanhoshiService
 import dev.spainclaro.tanoshi.updates.UpdateManager
 import dev.spainclaro.tanoshi.updates.YashiClientManager
 import dev.spainclaro.tanoshi.settings.AppSettings
-import dev.spainclaro.tanoshi.ui.components.GlassNavPill
 import dev.spainclaro.tanoshi.ui.screens.BrowserScreen
 import dev.spainclaro.tanoshi.ui.screens.ExtensionsScreen
 import dev.spainclaro.tanoshi.ui.screens.LogsScreen
 import dev.spainclaro.tanoshi.ui.screens.ServerScreen
 import dev.spainclaro.tanoshi.ui.screens.SettingsScreen
-import dev.spainclaro.tanoshi.ui.theme.GlassShape
 import dev.spainclaro.tanoshi.ui.theme.ThemeMode
 import dev.spainclaro.tanoshi.ui.theme.ambientBackgroundBrush
-import dev.spainclaro.tanoshi.ui.theme.glassSurface
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
@@ -107,6 +105,15 @@ fun TanoshiRoot(
     var selectedTabName by rememberSaveable { mutableStateOf(RootTab.SERVER.name) }
     val selectedTab = RootTab.entries.firstOrNull { it.name == selectedTabName } ?: RootTab.SERVER
     var browserVisible by rememberSaveable { mutableStateOf(false) }
+    // Back from a secondary screen returns to the server page. Back is left
+    // to the system (closing/backgrounding the app) only on the server page.
+    BackHandler(enabled = browserVisible || selectedTab != RootTab.SERVER) {
+        if (browserVisible) {
+            browserVisible = false
+        } else {
+            selectedTabName = RootTab.SERVER.name
+        }
+    }
     val yashiManager = remember(context) { YashiClientManager(context) }
     val updateManager = remember(context) { UpdateManager(context) }
     var yashiPromptVisible by remember { mutableStateOf(false) }
@@ -263,35 +270,6 @@ fun TanoshiRoot(
         modifier = Modifier.fillMaxSize(),
         containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        bottomBar = {
-            if (!browserVisible) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 18.dp, vertical = 12.dp),
-                ) {
-                    androidx.compose.foundation.layout.Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .glassSurface(GlassShape)
-                            .padding(horizontal = 8.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                    ) {
-                        RootTab.entries.forEach { tab ->
-                            val selected = selectedTab == tab
-                            GlassNavPill(
-                                icon = tab.icon,
-                                label = stringResource(tab.labelRes),
-                                selected = selected,
-                                onClick = { selectedTabName = tab.name },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
-                }
-            }
-        },
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -316,6 +294,10 @@ fun TanoshiRoot(
                         onStop = stopServer,
                         onOpenInApp = openYashiInApp,
                         onViewLogs = { selectedTabName = RootTab.LOGS.name },
+                        onOpenSources = { selectedTabName = RootTab.SOURCES.name },
+                        onOpenSettings = { selectedTabName = RootTab.SETTINGS.name },
+                        themeMode = themeMode,
+                        onThemeChange = onThemeChange,
                         onShowMessage = showMessage,
                     )
 
@@ -324,6 +306,7 @@ fun TanoshiRoot(
                         serverRunning = snapshot.state == RunState.RUNNING,
                         onStartServer = startServer,
                         onRestartServer = restartServer,
+                        onBack = { selectedTabName = RootTab.SERVER.name },
                     )
 
                     RootTab.LOGS -> LogsScreen(
@@ -333,14 +316,14 @@ fun TanoshiRoot(
                             showMessage(context.getString(R.string.logs_cleared))
                         },
                         onShowMessage = showMessage,
+                        onBack = { selectedTabName = RootTab.SERVER.name },
                     )
 
                     RootTab.SETTINGS -> SettingsScreen(
                         viewModel = viewModel,
                         serverRunning = snapshot.state == RunState.RUNNING,
-                        themeMode = themeMode,
-                        onThemeChange = onThemeChange,
                         onShowMessage = showMessage,
+                        onBack = { selectedTabName = RootTab.SERVER.name },
                     )
                 }
             }

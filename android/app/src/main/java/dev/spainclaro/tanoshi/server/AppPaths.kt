@@ -24,6 +24,9 @@ object AppPaths {
      */
     fun plugins(context: Context): File = File(home(context), "plugins")
 
+    /** Installed Keiyoushi/Tachiyomi extension APKs for the Android runtime. */
+    fun keiyoushi(context: Context): File = File(home(context), "keiyoushi")
+
     /** Offline chapter cache: chapter pages are downloaded here by the server. */
     fun tempChapters(context: Context): File = File(home(context), ".tempchapter")
     fun cache(context: Context): File = File(home(context), "cache")
@@ -48,6 +51,7 @@ object AppPaths {
         listOf(
             home(context),
             plugins(context),
+            keiyoushi(context),
             tempChapters(context),
             cache(context),
             manga(context),

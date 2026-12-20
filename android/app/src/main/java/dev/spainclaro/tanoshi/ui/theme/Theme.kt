@@ -2,8 +2,8 @@ package dev.spainclaro.tanoshi.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.Shapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.sp
 /**
  * User-selectable app theme. [id] is the value persisted in
  * [dev.spainclaro.tanoshi.settings.AppSettings.themeId]; unknown/legacy ids
- * fall back to [DARK]. [isDark] drives the system-bar icon contrast.
+ * fall back to [LIGHT]. [isDark] drives the system-bar icon contrast.
  *
  * The embedded Tanoshi web UI is served by the native binary and keeps its own
  * theme independently of this selection.
@@ -30,164 +30,127 @@ enum class ThemeMode(val id: String, val isDark: Boolean) {
 
     companion object {
         fun fromId(id: String?): ThemeMode =
-            entries.firstOrNull { it.id == id } ?: DARK
+            entries.firstOrNull { it.id == id } ?: LIGHT
     }
 }
 
 // ---------------------------------------------------------------------------
-// Color schemes
+// "Paper & spruce": warm paper in light mode, deep pine in dark mode.
+// Deliberately avoids black/purple/neon surfaces and translucent glass.
 // ---------------------------------------------------------------------------
 
-/**
- * Default dark scheme: near-black blue-grey surfaces with an amber accent and
- * teal/pink support colours. Kept from the original app design.
- */
-private val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFFE8B84B),
-    onPrimary = Color(0xFF2A1F04),
-    primaryContainer = Color(0xFF3E2F0B),
-    onPrimaryContainer = Color(0xFFFFE3A1),
-    inversePrimary = Color(0xFF7A5F0E),
-    secondary = Color(0xFF5FD0C5),
-    onSecondary = Color(0xFF04211E),
-    secondaryContainer = Color(0xFF0F3B37),
-    onSecondaryContainer = Color(0xFFB9F2EC),
-    tertiary = Color(0xFFF29BB6),
-    onTertiary = Color(0xFF3C0B1B),
-    tertiaryContainer = Color(0xFF4F1729),
-    onTertiaryContainer = Color(0xFFFFD9E3),
-    background = Color(0xFF101418),
-    onBackground = Color(0xFFE7EBF0),
-    surface = Color(0xFF101418),
-    onSurface = Color(0xFFE7EBF0),
-    surfaceVariant = Color(0xFF2A343E),
-    onSurfaceVariant = Color(0xFFA3AFBC),
-    surfaceTint = Color(0xFFE8B84B),
-    inverseSurface = Color(0xFFE7EBF0),
-    inverseOnSurface = Color(0xFF1B222A),
-    error = Color(0xFFFF6B6B),
-    onError = Color(0xFF43070A),
-    errorContainer = Color(0xFF5C151A),
-    onErrorContainer = Color(0xFFFFD9D9),
-    outline = Color(0xFF4B5866),
-    outlineVariant = Color(0xFF2C3742),
-    scrim = Color(0xFF000000),
-    surfaceBright = Color(0xFF323C47),
-    surfaceDim = Color(0xFF101418),
-    surfaceContainerLowest = Color(0xFF0B0F12),
-    surfaceContainerLow = Color(0xFF151B21),
-    surfaceContainer = Color(0xFF181F26),
-    surfaceContainerHigh = Color(0xFF1F272F),
-    surfaceContainerHighest = Color(0xFF2A343E),
-)
-
-/**
- * Warm light scheme: paper-tinted surfaces with the same amber identity, but a
- * darker amber so it stays readable as a button/primary colour on light
- * backgrounds (it is not just an inverted copy of the dark scheme).
- */
 private val LightColorScheme = lightColorScheme(
-    primary = Color(0xFF7A5F0E),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFFFE3A1),
-    onPrimaryContainer = Color(0xFF251A00),
-    inversePrimary = Color(0xFFE8B84B),
-    secondary = Color(0xFF00696A),
+    primary = Color(0xFF166B58),
+    onPrimary = Color(0xFFFFFCF4),
+    primaryContainer = Color(0xFFCFE6DC),
+    onPrimaryContainer = Color(0xFF072A21),
+    inversePrimary = Color(0xFF8ED0B8),
+    secondary = Color(0xFFB5522F),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFB6F2EC),
-    onSecondaryContainer = Color(0xFF00201E),
-    tertiary = Color(0xFF9C3F5B),
+    secondaryContainer = Color(0xFFF6D9CB),
+    onSecondaryContainer = Color(0xFF3A160A),
+    tertiary = Color(0xFF8A6A22),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFFFD9E3),
-    onTertiaryContainer = Color(0xFF3C0B1B),
-    background = Color(0xFFFFFBF2),
-    onBackground = Color(0xFF1D1B16),
-    surface = Color(0xFFFFFBF2),
-    onSurface = Color(0xFF1D1B16),
-    surfaceVariant = Color(0xFFE9E3D5),
-    onSurfaceVariant = Color(0xFF4C4639),
-    surfaceTint = Color(0xFF7A5F0E),
-    inverseSurface = Color(0xFF32302A),
-    inverseOnSurface = Color(0xFFF5EFE3),
-    error = Color(0xFFB3261E),
+    tertiaryContainer = Color(0xFFF1E2B8),
+    onTertiaryContainer = Color(0xFF2A2005),
+    background = Color(0xFFF2EEE4),
+    onBackground = Color(0xFF1C2A24),
+    surface = Color(0xFFFBF8F0),
+    onSurface = Color(0xFF1C2A24),
+    surfaceVariant = Color(0xFFE7E0D1),
+    onSurfaceVariant = Color(0xFF5B5E54),
+    surfaceTint = Color(0xFF166B58),
+    inverseSurface = Color(0xFF1C2A24),
+    inverseOnSurface = Color(0xFFF8F3E8),
+    error = Color(0xFFA63D32),
     onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFF9DEDC),
-    onErrorContainer = Color(0xFF410E0B),
-    outline = Color(0xFF7C7668),
-    outlineVariant = Color(0xFFD3CDBF),
-    scrim = Color(0xFF000000),
-    surfaceBright = Color(0xFFFFFBF2),
+    errorContainer = Color(0xFFF5D9D4),
+    onErrorContainer = Color(0xFF3D0A06),
+    outline = Color(0xFF8A8577),
+    outlineVariant = Color(0xFFD8D1C2),
+    scrim = Color(0xFF101613),
+    surfaceBright = Color(0xFFFFFDF8),
     surfaceDim = Color(0xFFDDD7C9),
-    surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFFBF5E9),
-    surfaceContainer = Color(0xFFF4EDDF),
-    surfaceContainerHigh = Color(0xFFEDE6D6),
-    surfaceContainerHighest = Color(0xFFE6DECC),
+    surfaceContainerLowest = Color(0xFFFFFDF7),
+    surfaceContainerLow = Color(0xFFF8F3E8),
+    surfaceContainer = Color(0xFFF3EEE2),
+    surfaceContainerHigh = Color(0xFFECE5D6),
+    surfaceContainerHighest = Color(0xFFE5DDCC),
 )
 
-/** Neutral frosted-glass palette: no warm/brown accent colors. */
-private fun monochromeScheme(base: ColorScheme, dark: Boolean): ColorScheme {
-    val accent = if (dark) Color(0xFFE8EDF2) else Color(0xFF343A40)
-    val onAccent = if (dark) Color(0xFF111417) else Color(0xFFFFFFFF)
-    val accentContainer = if (dark) Color(0xFF30363D) else Color(0xFFDCE2E8)
-    val onAccentContainer = if (dark) Color(0xFFF2F5F8) else Color(0xFF1B2025)
-    return base.copy(
-        primary = accent,
-        onPrimary = onAccent,
-        primaryContainer = accentContainer,
-        onPrimaryContainer = onAccentContainer,
-        inversePrimary = if (dark) Color(0xFF5E666F) else Color(0xFFB7BEC6),
-        secondary = if (dark) Color(0xFFC5CDD5) else Color(0xFF5B626A),
-        onSecondary = if (dark) Color(0xFF15191D) else Color(0xFFFFFFFF),
-        secondaryContainer = if (dark) Color(0xFF2A3037) else Color(0xFFD3D9DF),
-        onSecondaryContainer = if (dark) Color(0xFFEDF1F5) else Color(0xFF20252A),
-        tertiary = if (dark) Color(0xFFB8C1CA) else Color(0xFF6A7179),
-        onTertiary = if (dark) Color(0xFF15191D) else Color(0xFFFFFFFF),
-        tertiaryContainer = if (dark) Color(0xFF262C33) else Color(0xFFC9D0D7),
-        onTertiaryContainer = if (dark) Color(0xFFE9EDF1) else Color(0xFF24292E),
-        background = if (dark) Color(0xFF0F1113) else Color(0xFFF5F7FA),
-        onBackground = if (dark) Color(0xFFE8EDF2) else Color(0xFF171A1D),
-        surface = Color.Transparent,
-        onSurface = if (dark) Color(0xFFE8EDF2) else Color(0xFF171A1D),
-        surfaceVariant = if (dark) Color(0xFF2A3036) else Color(0xFFE2E7EC),
-        onSurfaceVariant = if (dark) Color(0xFFADB6BF) else Color(0xFF4A525A),
-        surfaceTint = accent,
-        inverseSurface = if (dark) Color(0xFFE8EDF2) else Color(0xFF1B2025),
-        inverseOnSurface = if (dark) Color(0xFF1B2025) else Color(0xFFE8EDF2),
-        outline = if (dark) Color(0xFF59626C) else Color(0xFF7C858E),
-        outlineVariant = if (dark) Color(0xFF303840) else Color(0xFFD2D8DE),
-        surfaceBright = if (dark) Color(0xFF3A424A) else Color(0xFFFFFFFF),
-        surfaceDim = if (dark) Color(0xFF0C0E10) else Color(0xFFDDE2E7),
-        surfaceContainerLowest = if (dark) Color(0xFF0B0D0F) else Color(0xFFFFFFFF),
-        surfaceContainerLow = if (dark) Color(0xFF14171A) else Color(0xFFF0F3F6),
-        surfaceContainer = if (dark) Color(0xFF1A1E22) else Color(0xFFE9EDF1),
-        surfaceContainerHigh = if (dark) Color(0xFF22272C) else Color(0xFFE2E7EC),
-        surfaceContainerHighest = if (dark) Color(0xFF2A3036) else Color(0xFFDCE2E8),
-    )
-}
+private val DarkColorScheme = darkColorScheme(
+    primary = Color(0xFF8ED0B8),
+    onPrimary = Color(0xFF05251C),
+    primaryContainer = Color(0xFF1E4A3C),
+    onPrimaryContainer = Color(0xFFD4F2E4),
+    inversePrimary = Color(0xFF166B58),
+    secondary = Color(0xFFE7A07C),
+    onSecondary = Color(0xFF3A160A),
+    secondaryContainer = Color(0xFF56301F),
+    onSecondaryContainer = Color(0xFFFFDCCB),
+    tertiary = Color(0xFFDFC27A),
+    onTertiary = Color(0xFF382A05),
+    tertiaryContainer = Color(0xFF4F3E12),
+    onTertiaryContainer = Color(0xFFF6E6BC),
+    background = Color(0xFF13211C),
+    onBackground = Color(0xFFF1EBDD),
+    surface = Color(0xFF182A23),
+    onSurface = Color(0xFFF1EBDD),
+    surfaceVariant = Color(0xFF2A3E35),
+    onSurfaceVariant = Color(0xFFB9C5BB),
+    surfaceTint = Color(0xFF8ED0B8),
+    inverseSurface = Color(0xFFF1EBDD),
+    inverseOnSurface = Color(0xFF1C2A24),
+    error = Color(0xFFFFB4A8),
+    onError = Color(0xFF5E110B),
+    errorContainer = Color(0xFF7A241D),
+    onErrorContainer = Color(0xFFFFDAD4),
+    outline = Color(0xFF7B8C82),
+    outlineVariant = Color(0xFF344A40),
+    scrim = Color(0xFF000000),
+    surfaceBright = Color(0xFF2E473C),
+    surfaceDim = Color(0xFF0E1915),
+    surfaceContainerLowest = Color(0xFF0E1915),
+    surfaceContainerLow = Color(0xFF172821),
+    surfaceContainer = Color(0xFF1C3028),
+    surfaceContainerHigh = Color(0xFF22392F),
+    surfaceContainerHighest = Color(0xFF294238),
+)
 
 /** Resolves the Material3 scheme for a theme mode (also used by the picker swatches). */
 internal fun colorSchemeFor(mode: ThemeMode): ColorScheme =
-    monochromeScheme(if (mode.isDark) DarkColorScheme else LightColorScheme, mode.isDark)
+    if (mode.isDark) DarkColorScheme else LightColorScheme
 
-/** Accent colours for the server lifecycle badge. */
+/** Status colours shared by the dashboard and lifecycle controls. */
 object TanoshiStatusColors {
-    val Running = Color(0xFF63C77E)
-    val Starting = Color(0xFFE8B84B)
-    val Stopping = Color(0xFFF29BB6)
-    val Error = Color(0xFFFF6B6B)
-    val Stopped = Color(0xFF8A97A5)
+    val Running = Color(0xFF5FB98A)
+    val Starting = Color(0xFFE0B25A)
+    val Stopping = Color(0xFFE39A6B)
+    val Error = Color(0xFFE5776B)
+    val Stopped = Color(0xFF93A39A)
 }
 
 private val TanoshiTypography = Typography(
-    headlineSmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+    displayLarge = TextStyle(
+        fontFamily = FontFamily.Serif,
         fontWeight = FontWeight.Bold,
-        fontSize = 26.sp,
+        fontSize = 38.sp,
+        lineHeight = 42.sp,
+    ),
+    headlineLarge = TextStyle(
+        fontFamily = FontFamily.Serif,
+        fontWeight = FontWeight.Bold,
+        fontSize = 32.sp,
+        lineHeight = 38.sp,
+    ),
+    headlineSmall = TextStyle(
+        fontFamily = FontFamily.Serif,
+        fontWeight = FontWeight.Bold,
+        fontSize = 27.sp,
         lineHeight = 32.sp,
     ),
     titleLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = FontFamily.Serif,
         fontWeight = FontWeight.SemiBold,
         fontSize = 22.sp,
         lineHeight = 28.sp,
@@ -198,6 +161,11 @@ private val TanoshiTypography = Typography(
         fontSize = 16.sp,
         lineHeight = 22.sp,
     ),
+    bodyLarge = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontSize = 16.sp,
+        lineHeight = 23.sp,
+    ),
     bodyMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontSize = 14.sp,
@@ -206,13 +174,27 @@ private val TanoshiTypography = Typography(
     bodySmall = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontSize = 12.sp,
-        lineHeight = 16.sp,
+        lineHeight = 17.sp,
+    ),
+    labelLarge = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
     ),
     labelMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = FontFamily.Monospace,
         fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
+        fontSize = 11.sp,
+        lineHeight = 15.sp,
+        letterSpacing = 0.8.sp,
+    ),
+    labelSmall = TextStyle(
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.Medium,
+        fontSize = 10.sp,
+        lineHeight = 14.sp,
+        letterSpacing = 1.1.sp,
     ),
 )
 
@@ -224,34 +206,20 @@ val TanoshiMonoTextStyle: TextStyle = TextStyle(
 )
 
 private val TanoshiShapes = Shapes(
-    extraSmall = RoundedCornerShape(12.dp),
-    small = RoundedCornerShape(16.dp),
-    medium = RoundedCornerShape(22.dp),
-    large = RoundedCornerShape(28.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(18.dp),
+    extraLarge = RoundedCornerShape(22.dp),
 )
 
 @Composable
 fun TanoshiTheme(
-    mode: ThemeMode = ThemeMode.DARK,
+    mode: ThemeMode = ThemeMode.LIGHT,
     content: @Composable () -> Unit,
 ) {
-    val base = colorSchemeFor(mode)
-    // Translucent Material surfaces turn every Card/Scaffold/content surface
-    // into part of the frosted shell over the ambient background.
-    val glassScheme = base.copy(
-        background = Color.Transparent,
-        surface = Color.Transparent,
-        surfaceVariant = base.surfaceVariant.copy(alpha = 0.34f),
-        surfaceContainerLowest = base.surfaceContainerLowest.copy(alpha = 0.42f),
-        surfaceContainerLow = base.surfaceContainerLow.copy(alpha = 0.48f),
-        surfaceContainer = base.surfaceContainer.copy(alpha = 0.54f),
-        surfaceContainerHigh = base.surfaceContainerHigh.copy(alpha = 0.60f),
-        surfaceContainerHighest = base.surfaceContainerHighest.copy(alpha = 0.68f),
-        outlineVariant = base.outlineVariant.copy(alpha = 0.35f),
-    )
     MaterialTheme(
-        colorScheme = glassScheme,
+        colorScheme = colorSchemeFor(mode),
         typography = TanoshiTypography,
         shapes = TanoshiShapes,
         content = content,

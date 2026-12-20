@@ -1,0 +1,48 @@
+@file:Suppress("ktlint:standard:property-naming")
+
+package eu.kanade.tachiyomi.source.model
+
+import kotlinx.serialization.json.JsonObject
+
+class SMangaImpl : SManga {
+    override lateinit var url: String
+
+    override var title: String = ""
+
+    override var thumbnail_url: String? = null
+
+    override var banner: String? = null
+
+    override var artist: String? = null
+
+    override var author: String? = null
+
+    override var status: Int = 0
+
+    override var contentRating: SManga.ContentRating? = null
+
+    override var description: String? = null
+
+    @Deprecated("Provide SManga.genres instead")
+    override var genre: String?
+        get() = genres.joinToString().ifEmpty { null }
+        set(value) {
+            genres = value.orEmpty()
+                .split(", ")
+                .map { it.trim() }
+                .filterNot { it.isBlank() }
+                .distinct()
+        }
+
+    override var genres: List<String> = emptyList()
+
+    override var trackers: Map<SManga.Tracker, String> = emptyMap()
+
+    override var readingMode: SManga.ReadingMode? = null
+
+    override var update_strategy: UpdateStrategy = UpdateStrategy.ALWAYS_UPDATE
+
+    override var initialized: Boolean = false
+
+    override var memo: JsonObject = JsonObject(emptyMap())
+}
