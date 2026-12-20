@@ -41,15 +41,16 @@ private val LightColors = lightColorScheme(
     error = Color(0xFFBA1A1A),
 )
 
+fun YashiThemeMode.isDark(systemDark: Boolean): Boolean = when (this) {
+    YashiThemeMode.SYSTEM -> systemDark
+    YashiThemeMode.DARK -> true
+    YashiThemeMode.LIGHT -> false
+}
+
 @Composable
 fun YashiTheme(mode: YashiThemeMode, content: @Composable () -> Unit) {
-    val dark = when (mode) {
-        YashiThemeMode.SYSTEM -> isSystemInDarkTheme()
-        YashiThemeMode.DARK -> true
-        YashiThemeMode.LIGHT -> false
-    }
     MaterialTheme(
-        colorScheme = if (dark) DarkColors else LightColors,
+        colorScheme = if (mode.isDark(isSystemInDarkTheme())) DarkColors else LightColors,
         content = content,
     )
 }

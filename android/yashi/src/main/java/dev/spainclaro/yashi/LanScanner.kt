@@ -39,45 +39,52 @@ object LanScanner {
         preferredPorts: List<Int> = emptyList(),
         knownAddresses: List<ServerAddress> = emptyList(),
     ): LanScanResult = withContext(Dispatchers.IO) {
-        val ports = (preferredPorts + DEFAULT_PORTS)
-            .filter { it in 1..65535 }
+        val customPorts = preferredPorts
+            .filter { it in 1..65535 && it !in DEFAULT_PORTS }
             .distinct()
-            .take(6)
+            .take(4)
+        val ports = DEFAULT_PORTS + customPorts
         val localIps = localIpv4s(context)
         val localIp = localIps.firstOrNull()
 
-        // Knowing an address from the saved list/history is the most reliable
-        // hint: probe it first, even if the phone is on a VPN or a different
-        // interface than the one NetworkInterface reports first.
-        val knownServers = knownAddresses
-            .mapNotNull { AddressParser.parse(it.url) }
-            .distinctBy { it.url }
-            .filter { probe(it) }
-        if (knownServers.isNotEmpty()) {
-            return@withContext LanScanResult(
-                servers = knownServers.sortedBy { it.display },
-                localIp = localIp,
-                ports = ports,
-                subnets = knownAddresses.mapNotNull { it.display.substringBeforeLast('.') }.distinct(),
-            )
+        // Probe known saved/history servers, loopback (server on this same
+        // phone, even when LAN mode is off) and this device's own LAN IPs
+        // first. This makes same-device and recently-used servers appear
+        // immediately without waiting for the full subnet sweep.
+        val quickAddresses = buildList {
+            knownAddresses.mapNotNullTo(this) { AddressParser.parse(it.url) }
+            ports.forEach { port -> add(ServerAddress("127.0.0.1", port)) }
+            localIps.forEach { ip ->
+                ports.forEach { port -> add(ServerAddress(ip, port)) }
+            }
+        }.distinctBy { it.url }
+        val knownServers = coroutineScope {
+            val semaphore = Semaphore(64)
+            quickAddresses
+                .map { address ->
+                    async {
+                        semaphore.withPermit { if (probe(address)) address else null }
+                    }
+                }
+                .awaitAll()
+                .filterNotNull()
         }
-
         val prefixes = LinkedHashSet<String>()
         localIps.forEach { ip ->
-            ip.substringBeforeLast('.', missingDelimiterValue = "")
-                .takeIf { it.isNotEmpty() }
-                ?.let(prefixes::add)
+            ipv4PrivatePrefix(ip)?.let(prefixes::add)
         }
         knownAddresses.forEach { address ->
-            if (address.host.count { it == '.' } == 3) {
-                address.host.substringBeforeLast('.')
-                    .takeIf { it.isNotEmpty() }
-                    ?.let(prefixes::add)
-            }
+            ipv4PrivatePrefix(address.host)?.let(prefixes::add)
         }
         val scanPrefixes = prefixes.take(4)
         if (scanPrefixes.isEmpty()) {
-            return@withContext LanScanResult(emptyList(), localIp, ports)
+            // No routable private subnet to sweep, but still return quick hits.
+            return@withContext LanScanResult(
+                servers = knownServers.distinctBy { it.url }.sortedBy { it.display },
+                localIp = localIp,
+                ports = ports,
+                subnets = emptyList(),
+            )
         }
 
         val candidates = scanPrefixes.flatMap { prefix ->
@@ -86,7 +93,7 @@ object LanScanner {
             }
         }.distinctBy { it.url }
         val semaphore = Semaphore(64)
-        coroutineScope {
+        val subnetServers = coroutineScope {
             candidates
                 .map { address ->
                     async {
@@ -97,9 +104,24 @@ object LanScanner {
                 }
                 .awaitAll()
                 .filterNotNull()
-                .distinctBy { it.url }
-                .sortedBy { it.display }
-        }.let { LanScanResult(it, localIp, ports, scanPrefixes) }
+        }
+        // Never stop at localhost/known hits: another server on the LAN may
+        // also be running, so merge quick matches with the subnet sweep.
+        val servers = (knownServers + subnetServers)
+            .distinctBy { it.url }
+            .sortedBy { it.display }
+        LanScanResult(servers, localIp, ports, scanPrefixes)
+    }
+
+    /** Returns the /24 prefix for a private IPv4 address, excluding loopback. */
+    private fun ipv4PrivatePrefix(host: String): String? {
+        if (host.count { it == '.' } != 3) return null
+        val octets = host.split('.').mapNotNull { it.toIntOrNull() }
+        if (octets.size != 4 || octets.any { it !in 0..255 }) return null
+        val isPrivate = octets[0] == 10 ||
+            (octets[0] == 172 && octets[1] in 16..31) ||
+            (octets[0] == 192 && octets[1] == 168)
+        return if (isPrivate) host.substringBeforeLast('.') else null
     }
 
     private fun localIpv4s(context: Context): List<String> {
@@ -121,8 +143,6 @@ object LanScanner {
                     ?.mapTo(result) { it.hostAddress.orEmpty() }
             }
         }
-        if (result.isNotEmpty()) return result.toList()
-
         runCatching {
             NetworkInterface.getNetworkInterfaces()
                 .asSequence()
@@ -135,15 +155,20 @@ object LanScanner {
         return result.toList()
     }
 
-    private fun probe(address: ServerAddress): Boolean =
-        probePath(address, "/health", health = true) ||
-            probePath(address, "/", health = false)
+    private enum class ProbeResult { FOUND, NOT_FOUND, UNREACHABLE }
 
-    private fun probePath(address: ServerAddress, path: String, health: Boolean): Boolean {
+    private fun probe(address: ServerAddress): Boolean =
+        when (probePath(address, "/health", health = true)) {
+            ProbeResult.FOUND -> true
+            ProbeResult.NOT_FOUND -> probePath(address, "/", health = false) == ProbeResult.FOUND
+            ProbeResult.UNREACHABLE -> false
+        }
+
+    private fun probePath(address: ServerAddress, path: String, health: Boolean): ProbeResult {
         val connection = try {
             URL(address.url + path).openConnection() as HttpURLConnection
         } catch (_: IOException) {
-            return false
+            return ProbeResult.UNREACHABLE
         }
         return try {
             connection.requestMethod = "GET"
@@ -153,23 +178,28 @@ object LanScanner {
             connection.setRequestProperty("User-Agent", "Yashi")
             val code = connection.responseCode
             if (code !in 200..399) {
-                false
-            } else if (health) {
-                // The server's /health endpoint is unauthenticated and returns
-                // 200 for a running Yakushi/Tanoshi server. This is much more
-                // reliable than guessing from the SPA HTML.
-                true
+                ProbeResult.NOT_FOUND
             } else {
                 val stream = connection.inputStream
                 val buffer = ByteArray(4096)
                 val read = stream.use { it.read(buffer) }
                 val body = if (read > 0) String(buffer, 0, read) else ""
-                body.contains("yakushi", ignoreCase = true) ||
-                    body.contains("tanoshi", ignoreCase = true) ||
-                    body.contains("<!doctype", ignoreCase = true)
+                val found = if (health) {
+                    // Any web server can answer /health with 200; only accept
+                    // Yakushi/Tanoshi responses (plain "OK" or JSON {"ok":...}).
+                    val trimmed = body.trim()
+                    trimmed.equals("OK", ignoreCase = true) ||
+                        trimmed.contains("\"ok\"", ignoreCase = true) ||
+                        body.contains("yakushi", ignoreCase = true) ||
+                        body.contains("tanoshi", ignoreCase = true)
+                } else {
+                    body.contains("yakushi", ignoreCase = true) ||
+                        body.contains("tanoshi", ignoreCase = true)
+                }
+                if (found) ProbeResult.FOUND else ProbeResult.NOT_FOUND
             }
         } catch (_: Exception) {
-            false
+            ProbeResult.UNREACHABLE
         } finally {
             connection.disconnect()
         }

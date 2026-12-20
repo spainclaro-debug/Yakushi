@@ -35,10 +35,18 @@ object AddressParser {
         val uri = runCatching { URI(input) }.getOrNull() ?: return null
         val scheme = uri.scheme?.lowercase() ?: "http"
         if (scheme != "http" && scheme != "https") return null
-        val host = uri.host?.trim().orEmpty()
+        val rawHost = uri.host?.trim().orEmpty()
+        // java.net.URI keeps the brackets around IPv6 literals.
+        val host = if (rawHost.startsWith("[") && rawHost.endsWith("]")) {
+            rawHost.substring(1, rawHost.length - 1)
+        } else {
+            rawHost
+        }
         if (host.isEmpty()) return null
+        val rawPort = uri.port
+        if (rawPort != -1 && rawPort !in 1..65535) return null
         val port = when {
-            uri.port in 1..65535 -> uri.port
+            rawPort in 1..65535 -> rawPort
             scheme == "https" -> 443
             else -> DEFAULT_PORT
         }
