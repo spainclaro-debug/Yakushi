@@ -79,14 +79,17 @@ jobs:
             if [[ "$GITHUB_REF_NAME" == "android-v0.16.20" ]]; then
               CODE=1780
             fi
+            if [[ "$GITHUB_REF_NAME" == "android-v0.16.152" ]]; then
+              CODE=1849
+            fi
           fi
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
           echo "apk_date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
           # Yashi has its own version line, independent from the server tag.
-          echo "yashi_name=${YASHI_VERSION_NAME:-0.6.14-beta}" >> "$GITHUB_OUTPUT"
-          echo "yashi_code=${YASHI_VERSION_CODE:-614}" >> "$GITHUB_OUTPUT"
-          echo "Building Yakushi '${NAME:-0.16.12 (default)}' code '${CODE:-1612 (default)}', Yashi '${YASHI_VERSION_NAME:-0.6.14-beta}' code '${YASHI_VERSION_CODE:-614}'"
+          echo "yashi_name=${YASHI_VERSION_NAME:-0.6.15-beta}" >> "$GITHUB_OUTPUT"
+          echo "yashi_code=${YASHI_VERSION_CODE:-617}" >> "$GITHUB_OUTPUT"
+          echo "Building Yakushi '${NAME:-0.16.152 (default)}' code '${CODE:-1849 (default)}', Yashi '${YASHI_VERSION_NAME:-0.6.15-beta}' code '${YASHI_VERSION_CODE:-617}'"
 
       - name: Build debug APKs
         working-directory: android
@@ -98,10 +101,10 @@ jobs:
           APK_DATE: ${{ steps.version.outputs.apk_date }}
         run: |
           chmod +x ./gradlew
-          NAME="${APP_VERSION_NAME:-0.16.20}"
-          CODE="${APP_VERSION_CODE:-1780}"
-          YASHI_NAME="${YASHI_VERSION_NAME:-0.6.14-beta}"
-          YASHI_CODE="${YASHI_VERSION_CODE:-614}"
+          NAME="${APP_VERSION_NAME:-0.16.152-beta}"
+          CODE="${APP_VERSION_CODE:-1849}"
+          YASHI_NAME="${YASHI_VERSION_NAME:-0.6.15-beta}"
+          YASHI_CODE="${YASHI_VERSION_CODE:-617}"
           ./gradlew :app:assembleDebug :yashi:assembleDebug --no-daemon --stacktrace \
             -PappVersionName="$NAME" -PappVersionCode="$CODE" \
             -PyashiVersionName="$YASHI_NAME" -PyashiVersionCode="$YASHI_CODE" \
@@ -127,66 +130,58 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           NOTES=$(cat <<'NOTE_EOF'
-          ## Yakushi Server 0.16.20 + Yashi 0.6.14-beta
+          ## Yakushi Server 0.16.152-beta + Yashi 0.6.15-beta
 
-          ### Performance Mode (new)
+          ### Server / web frontend
 
-          **Settings → Performance Mode → On/Off** is a new device-local profile:
-          - Uses the **system light/dark theme** and ignores custom accent palettes.
-          - Disables frosted glass, backdrop blur, shadows, text shadows and ambient gradients.
-          - Disables animations/transitions for the UI (except fast 0.1s reader bar/popup slides so they still close correctly).
-          - Manga cards switch from polaroid cards to plain thumbnails.
-          - Appearance settings are greyed out while Performance Mode is on.
-          - Uses flat opaque surfaces, `content-visibility`/paint containment and reduced grid gaps to speed up the library/catalogue.
-          - Yashi gets a larger heap and a prioritized WebView renderer.
-          - Turning it off restores the saved theme, accent, frosted glass and font color.
+          - Full Keiyoushi/Tachiyomi extension runtime via the Android loopback bridge: repositories, installed sources, filters/preferences, browsing, reading, images, uninstall, and backup source restore.
+          - Added source origin tags **(tanoshi)** / **(keiyoushi)** across the web UI (catalogue sidebar/header, source lists, manga page, migration, settings).
+          - Fixed frontend installed sources disappearing after startup (dominator class-token crash and sidebar DOM ownership conflicts).
+          - Fixed filter modal choices rendering in one horizontal row; filter groups/sort lists now stack vertically and wrap cleanly on mobile and desktop.
+          - Fixed Tanoshi/Keiyoushi source ID collisions by deterministically remapping colliding Keiyoushi IDs while preserving remote bridge IDs; manga pages now keep the correct source tag.
+          - Fixed Tanoshi sources being removed after installing while the server is running (bridge sources are removed before extension hot reload and re-synced afterwards).
+          - Upgraded kotlinx-coroutines to 1.11.0 to fix extension `NoSuchMethodError` crashes (`CancellableContinuation.resume`, `runBlockingK`).
+          - Added crash/extension logging to `/sdcard/yakushi/crash.log` and `/sdcard/yakushi/keiyoushi.log` plus background-thread exception guards.
 
-          ### Theme and reader fixes
+          ### Sources screen
 
-          - Auto theme and Performance Mode now follow the **real device system theme** through a native Android bridge, not an app-forced dark WebView theme.
-          - Android day/night window themes were added to both apps.
-          - Performance Mode now forces readable text/icons: white on dark, black on light; a stale font-color choice can no longer make dark text black.
-          - Reader settings popup closes when tapping outside in Performance Mode, with a 0.1s slide.
-          - Reader top/bottom bars (including zoom controls) hide in Performance Mode and only appear when the centre of the page is tapped.
+          - **Installed** and **Add Source** tabs pinned above the list.
+          - Unified Tanoshi/Keiyoushi card UI with origin badges, filter, and show/hide toggles for each origin.
+          - Separate **Install all** / **Uninstall all** actions for Tanoshi and Keiyoushi with language-tag pickers; untagged sources are always included on install, and `(notags)` is available for uninstall with at least one tag required.
+          - Keiyoushi bulk install now skips already-downloaded APKs, updates the installed list incrementally, avoids repeated APK scans, caches catalogs longer, loads legacy installed sources in the background, and shows an overall progress bar (`Installing X / Y · name`).
+          - Fixed saved Keiyoushi repo sources not loading after closing and reopening the app.
 
-          ### PDF download fixes
+          ### Yashi client 0.6.15-beta
 
-          - PDF generation now uses a **streaming PDF writer** instead of Android PdfDocument, avoiding the finalizing OOM/crash on large manga.
-          - PDF jobs appear in **Settings → Downloads Queue** with page progress, a Finalizing state, and a **Cancel** button. The export dialog closes after starting, so you can keep reading.
-          - Page images are retried up to 3 times; failures show a clear page number instead of a raw URL.
-          - Yashi saves PDFs automatically into **Downloads** (no save-location prompt).
-          - Stale deleted JPG folders fall back to source pages instead of `unsupported archive format`.
-          - Long-press chapters → **Delete download** removes downloaded files and clears the Downloaded state.
-          - Batch downloads/PDFs start with the oldest chapter first.
-          - PDF filenames follow the manga title: `Eleceed ch-430.pdf`, `Eleceed ch-429 to 430.pdf`.
-
-          ### Earlier fixes retained
-
-          - Pinned catalogue sources sync per account across devices.
-          - Login Enter submits Login; usernames are case-insensitive.
-          - Read progress is saved immediately (no 500 ms debounce) so quick viewer closes do not lose progress.
-          - Accent-only palette with hex labels; accent colors cards only when blur is off, in light and dark.
-          - PWA manifest hardened; full remote PWA install still requires HTTPS (Chrome refuses plain HTTP LAN installs and allows only localhost/HTTPS).
+          - New Yashi logo: adaptive launcher icon, in-app home header logo, and updated background color.
+          - PDF export fixes: correct job name/progress events, cancel support, cookie + WebView User-Agent image downloads, large-page downsampling, safe JS payload escaping, binary blob download bridge, and UI-thread toasts.
+          - LAN scanner fixes: probe localhost/own LAN IP and known servers first, always sweep and merge subnet results, validate `/health` bodies, skip root fallback on unreachable hosts, and parallelize quick probes. Finds other LAN servers instead of only localhost/own IP.
+          - Address parser rejects invalid explicit ports and fixes double-bracketed IPv6 addresses; file chooser MIME normalization; light/dark system bar colors follow theme.
 
           ### Quick start
 
-          1. Install `yakushi-server-release-<date>.apk` and `yashi-client-beta-0.6.14-beta-<date>.apk`.
-          2. Open Yakushi Server → **Start** → **Open browser** or **Open app**; log in.
-          3. Optional speed profile: **Settings → Performance Mode → On**.
-          4. Export a manga: open it, tap the download icon in the chapter header, choose PDF/JPG and a chapter range. For individual chapters, long-press → **Download**.
-          5. PDF progress/cancel: **Settings → Downloads Queue**. Server saves to `/sdcard/yakushi/`; Yashi auto-saves to **Downloads**.
-          6. Delete downloaded JPGs: long-press chapters → **Delete download**.
-          7. Auto/Performance theme follows the phone's light/dark setting. Appearance controls: **Settings → Appearance** (disabled in Performance Mode).
+          1. Install `yakushi-server-release-<date>.apk` and `yashi-client-beta-0.6.15-beta-<date>.apk`.
+          2. Open Yakushi Server → **Start** → **Open browser** or **Open app**.
+          3. In Sources, use **Add Source** to install Tanoshi plugins or Keiyoushi extensions, with optional tag selection and bulk progress.
+          4. Yashi client: update over 0.6.14-beta; LAN scan now finds local and other LAN servers.
 
-          Install the server APK over 0.16.19 or the 0.16.83-beta test builds; versionCode 1780. Yashi 0.6.14-beta installs over 0.6.13-beta.
+          Server version 0.16.152-beta (versionCode 1849) installs over 0.16.20 (1780). Yashi 0.6.15-beta (versionCode 617) installs over 0.6.14-beta (614).
           NOTE_EOF
           )
 
           APK_DIR=android/app/build/outputs/apk/debug
           YASHI_DIR=android/yashi/build/outputs/apk/debug
-          gh release create "$TAG" \
-            "$APK_DIR"/yakushi-server-release-*.apk \
-            "$YASHI_DIR"/yashi-client-beta-*.apk \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "Yakushi Server 0.16.20 + Yashi 0.6.14-beta" \
-            --notes "$NOTES"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              "$APK_DIR"/yakushi-server-release-*.apk \
+              "$YASHI_DIR"/yashi-client-beta-*.apk \
+              --repo "$GITHUB_REPOSITORY" \
+              --clobber
+          else
+            gh release create "$TAG" \
+              "$APK_DIR"/yakushi-server-release-*.apk \
+              "$YASHI_DIR"/yashi-client-beta-*.apk \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Yakushi Server 0.16.152-beta + Yashi 0.6.15-beta" \
+              --notes "$NOTES"
+          fi
