@@ -79,8 +79,8 @@ jobs:
             if [[ "$GITHUB_REF_NAME" == "android-v0.16.20" ]]; then
               CODE=1780
             fi
-            if [[ "$GITHUB_REF_NAME" == "android-v0.16.152" ]]; then
-              CODE=1849
+            if [[ "$GITHUB_REF_NAME" == "android-v0.16.21" ]]; then
+              CODE=1850
             fi
           fi
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
@@ -89,7 +89,7 @@ jobs:
           # Yashi has its own version line, independent from the server tag.
           echo "yashi_name=${YASHI_VERSION_NAME:-0.6.15-beta}" >> "$GITHUB_OUTPUT"
           echo "yashi_code=${YASHI_VERSION_CODE:-617}" >> "$GITHUB_OUTPUT"
-          echo "Building Yakushi '${NAME:-0.16.152 (default)}' code '${CODE:-1849 (default)}', Yashi '${YASHI_VERSION_NAME:-0.6.15-beta}' code '${YASHI_VERSION_CODE:-617}'"
+          echo "Building Yakushi '${NAME:-0.16.21 (default)}' code '${CODE:-1850 (default)}', Yashi '${YASHI_VERSION_NAME:-0.6.15-beta}' code '${YASHI_VERSION_CODE:-617}'"
 
       - name: Build debug APKs
         working-directory: android
@@ -101,8 +101,8 @@ jobs:
           APK_DATE: ${{ steps.version.outputs.apk_date }}
         run: |
           chmod +x ./gradlew
-          NAME="${APP_VERSION_NAME:-0.16.152-beta}"
-          CODE="${APP_VERSION_CODE:-1849}"
+          NAME="${APP_VERSION_NAME:-0.16.21}"
+          CODE="${APP_VERSION_CODE:-1850}"
           YASHI_NAME="${YASHI_VERSION_NAME:-0.6.15-beta}"
           YASHI_CODE="${YASHI_VERSION_CODE:-617}"
           ./gradlew :app:assembleDebug :yashi:assembleDebug --no-daemon --stacktrace \
@@ -130,7 +130,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           NOTES=$(cat <<'NOTE_EOF'
-          ## Yakushi Server 0.16.152-beta + Yashi 0.6.15-beta
+          ## Yakushi Server 0.16.21 + Yashi 0.6.15-beta
 
           ### Server / web frontend
 
@@ -165,7 +165,7 @@ jobs:
           3. In Sources, use **Add Source** to install Tanoshi plugins or Keiyoushi extensions, with optional tag selection and bulk progress.
           4. Yashi client: update over 0.6.14-beta; LAN scan now finds local and other LAN servers.
 
-          Server version 0.16.152-beta (versionCode 1849) installs over 0.16.20 (1780). Yashi 0.6.15-beta (versionCode 617) installs over 0.6.14-beta (614).
+          Server version 0.16.21 (versionCode 1850) is the next stable release after 0.16.20 (1780) and installs over 0.16.20 and all 0.16.x-beta test builds up to 1849. Yashi 0.6.15-beta (versionCode 617) installs over 0.6.14-beta (614).
           NOTE_EOF
           )
 
@@ -182,6 +182,6 @@ jobs:
               "$APK_DIR"/yakushi-server-release-*.apk \
               "$YASHI_DIR"/yashi-client-beta-*.apk \
               --repo "$GITHUB_REPOSITORY" \
-              --title "Yakushi Server 0.16.152-beta + Yashi 0.6.15-beta" \
+              --title "Yakushi Server 0.16.21 + Yashi 0.6.15-beta" \
               --notes "$NOTES"
           fi
