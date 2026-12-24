@@ -18,6 +18,19 @@ date otherwise.
 
 ---
 
+## 0.16.22 — Library/migration navigation, branding, accent themes and browser viewport (Yakushi Server 0.16.22 + Yashi 0.6.15 stable)
+
+### Fixed / Added
+
+- **Library back navigation:** jumping from a Library category into a manga and pressing Back now returns to that same category instead of the "All" tab.
+- **Migration dialog:** destination source list is alphabetical; Cancel returns to the source picker on the original manga page; the top-bar X returns to that manga; Back after a successful migration goes straight to the previous library/category.
+- **Branding:** login logo, browser tab favicon, PWA icons and home-screen icons now use the current colourful Yakushi app logo.
+- **Performance Mode + accent color:** Appearance is accessible again in Performance Mode. Theme mode (Light/Dark/Auto), blur and font color stay locked; accent presets/new accent colors apply and persist everywhere. Fixed dark-mode default blue mixing with the selected accent.
+- **Mobile/tablet browser viewport:** real browsers use the dynamic viewport and a sticky top bar so the browser toolbar cannot hide the top of the UI. Installed PWAs and the Android WebView keep their existing full-screen layout.
+- **Yashi client 0.6.15 stable:** beta suffix removed from the version and APK name; versionCode 619 updates over 0.6.15-beta (617) and 0.6.16-beta test builds (618).
+
+---
+
 ## 0.16.20 — Performance Mode, robust PDF export and theme fixes (Yakushi Server 0.16.20 + Yashi 0.6.14-beta)
 
 ### Added

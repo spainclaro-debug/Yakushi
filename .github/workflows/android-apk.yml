@@ -75,21 +75,21 @@ jobs:
             # versionCode = major*10000 + minor*100 + patch (e.g. 0.2.0 -> 200)
             CODE=$((MAJOR * 10000 + MINOR * 100 + PATCH))
             # This release must install over 0.16.19 (1769) and the latest
-            # 0.16.83-beta test builds (1779).
+            # 0.16.32-beta test builds (1861).
             if [[ "$GITHUB_REF_NAME" == "android-v0.16.20" ]]; then
               CODE=1780
             fi
-            if [[ "$GITHUB_REF_NAME" == "android-v0.16.21" ]]; then
-              CODE=1850
+            if [[ "$GITHUB_REF_NAME" == "android-v0.16.22" ]]; then
+              CODE=1862
             fi
           fi
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
           echo "apk_date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
           # Yashi has its own version line, independent from the server tag.
-          echo "yashi_name=${YASHI_VERSION_NAME:-0.6.15-beta}" >> "$GITHUB_OUTPUT"
-          echo "yashi_code=${YASHI_VERSION_CODE:-617}" >> "$GITHUB_OUTPUT"
-          echo "Building Yakushi '${NAME:-0.16.21 (default)}' code '${CODE:-1850 (default)}', Yashi '${YASHI_VERSION_NAME:-0.6.15-beta}' code '${YASHI_VERSION_CODE:-617}'"
+          echo "yashi_name=${YASHI_VERSION_NAME:-0.6.15}" >> "$GITHUB_OUTPUT"
+          echo "yashi_code=${YASHI_VERSION_CODE:-619}" >> "$GITHUB_OUTPUT"
+          echo "Building Yakushi '${NAME:-0.16.22 (default)}' code '${CODE:-1862 (default)}', Yashi '${YASHI_VERSION_NAME:-0.6.15}' code '${YASHI_VERSION_CODE:-619}'"
 
       - name: Build debug APKs
         working-directory: android
@@ -101,10 +101,10 @@ jobs:
           APK_DATE: ${{ steps.version.outputs.apk_date }}
         run: |
           chmod +x ./gradlew
-          NAME="${APP_VERSION_NAME:-0.16.21}"
-          CODE="${APP_VERSION_CODE:-1850}"
-          YASHI_NAME="${YASHI_VERSION_NAME:-0.6.15-beta}"
-          YASHI_CODE="${YASHI_VERSION_CODE:-617}"
+          NAME="${APP_VERSION_NAME:-0.16.22}"
+          CODE="${APP_VERSION_CODE:-1862}"
+          YASHI_NAME="${YASHI_VERSION_NAME:-0.6.15}"
+          YASHI_CODE="${YASHI_VERSION_CODE:-619}"
           ./gradlew :app:assembleDebug :yashi:assembleDebug --no-daemon --stacktrace \
             -PappVersionName="$NAME" -PappVersionCode="$CODE" \
             -PyashiVersionName="$YASHI_NAME" -PyashiVersionCode="$YASHI_CODE" \
@@ -116,7 +116,7 @@ jobs:
           name: yakushi-yashi-debug-apks
           path: |
             android/app/build/outputs/apk/debug/yakushi-server-release-*.apk
-            android/yashi/build/outputs/apk/debug/yashi-client-beta-*.apk
+            android/yashi/build/outputs/apk/debug/yashi-client-*.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -130,42 +130,34 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           NOTES=$(cat <<'NOTE_EOF'
-          ## Yakushi Server 0.16.21 + Yashi 0.6.15-beta
+          ## Yakushi Server 0.16.22 + Yashi 0.6.15 (stable)
 
-          ### Server / web frontend
+          ### Web frontend / server
 
-          - Full Keiyoushi/Tachiyomi extension runtime via the Android loopback bridge: repositories, installed sources, filters/preferences, browsing, reading, images, uninstall, and backup source restore.
-          - Added source origin tags **(tanoshi)** / **(keiyoushi)** across the web UI (catalogue sidebar/header, source lists, manga page, migration, settings).
-          - Fixed frontend installed sources disappearing after startup (dominator class-token crash and sidebar DOM ownership conflicts).
-          - Fixed filter modal choices rendering in one horizontal row; filter groups/sort lists now stack vertically and wrap cleanly on mobile and desktop.
-          - Fixed Tanoshi/Keiyoushi source ID collisions by deterministically remapping colliding Keiyoushi IDs while preserving remote bridge IDs; manga pages now keep the correct source tag.
-          - Fixed Tanoshi sources being removed after installing while the server is running (bridge sources are removed before extension hot reload and re-synced afterwards).
-          - Upgraded kotlinx-coroutines to 1.11.0 to fix extension `NoSuchMethodError` crashes (`CancellableContinuation.resume`, `runBlockingK`).
-          - Added crash/extension logging to `/sdcard/yakushi/crash.log` and `/sdcard/yakushi/keiyoushi.log` plus background-thread exception guards.
+          - **Library back navigation fixed:** opening a manga from a Library category and going Back now returns to that category instead of the "All" tab. Verified in desktop/mobile browsers and the Yashi client.
+          - **Migration dialog improvements:**
+            - Destination source list is sorted alphabetically.
+            - The migration-mode **Cancel** button returns to the source picker on the original manga page.
+            - The top-bar **X** returns to the original manga page.
+            - After a successful migration, Back from the migrated manga returns directly to the library/category (migration page and old manga are skipped).
+          - **Updated branding:** login logo, browser tab favicon and PWA/home-screen icons now use the current Yakushi app logo.
+          - **Performance Mode + accent color:** Appearance is re-enabled while Performance Mode is on. Theme mode (Light/Dark/Auto), frosted-glass blur and font color remain locked; accent presets and the accent picker are editable and persist across pages/reloads. Fixed the dark-theme default-blue accent mixing with the chosen accent.
+          - **Mobile/tablet browser viewport:** browser mode uses the dynamic viewport with a sticky top bar so the browser toolbar/status bar no longer hides the top of the UI. Installed PWAs and the Android app WebView keep their existing full-screen behavior.
+          - Includes all fixes from 0.16.21 (Keiyoushi runtime, source tags, PDF export, pinned-source sync, library categories, performance mode, and login fixes).
 
-          ### Sources screen
+          ### Yashi client 0.6.15 (stable)
 
-          - **Installed** and **Add Source** tabs pinned above the list.
-          - Unified Tanoshi/Keiyoushi card UI with origin badges, filter, and show/hide toggles for each origin.
-          - Separate **Install all** / **Uninstall all** actions for Tanoshi and Keiyoushi with language-tag pickers; untagged sources are always included on install, and `(notags)` is available for uninstall with at least one tag required.
-          - Keiyoushi bulk install now skips already-downloaded APKs, updates the installed list incrementally, avoids repeated APK scans, caches catalogs longer, loads legacy installed sources in the background, and shows an overall progress bar (`Installing X / Y · name`).
-          - Fixed saved Keiyoushi repo sources not loading after closing and reopening the app.
-
-          ### Yashi client 0.6.15-beta
-
-          - New Yashi logo: adaptive launcher icon, in-app home header logo, and updated background color.
-          - PDF export fixes: correct job name/progress events, cancel support, cookie + WebView User-Agent image downloads, large-page downsampling, safe JS payload escaping, binary blob download bridge, and UI-thread toasts.
-          - LAN scanner fixes: probe localhost/own LAN IP and known servers first, always sweep and merge subnet results, validate `/health` bodies, skip root fallback on unreachable hosts, and parallelize quick probes. Finds other LAN servers instead of only localhost/own IP.
-          - Address parser rejects invalid explicit ports and fixes double-bracketed IPv6 addresses; file chooser MIME normalization; light/dark system bar colors follow theme.
+          - First **stable** Yashi release: beta suffix removed from the version and APK name.
+          - Includes the new Yashi logo, PDF export fixes, LAN scanner fixes and browser improvements from 0.6.15-beta, plus the restored frontend fixes above.
 
           ### Quick start
 
-          1. Install `yakushi-server-release-<date>.apk` and `yashi-client-beta-0.6.15-beta-<date>.apk`.
+          1. Install `yakushi-server-release-<date>.apk` (0.16.22) and `yashi-client-0.6.15-<date>.apk`.
           2. Open Yakushi Server → **Start** → **Open browser** or **Open app**.
-          3. In Sources, use **Add Source** to install Tanoshi plugins or Keiyoushi extensions, with optional tag selection and bulk progress.
-          4. Yashi client: update over 0.6.14-beta; LAN scan now finds local and other LAN servers.
+          3. In Sources, use **Add Source** to install Tanoshi plugins or Keiyoushi extensions.
+          4. Yashi client: stable 0.6.15 updates over 0.6.15-beta (617) and 0.6.16-beta test builds (618).
 
-          Server version 0.16.21 (versionCode 1850) is the next stable release after 0.16.20 (1780) and installs over 0.16.20 and all 0.16.x-beta test builds up to 1849. Yashi 0.6.15-beta (versionCode 617) installs over 0.6.14-beta (614).
+          Server version 0.16.22 (versionCode 1862) installs over 0.16.21 (1850) and all 0.16.x-beta test builds up to 1861. Yashi 0.6.15 stable (versionCode 619) installs over 0.6.15-beta (617) and 0.6.16-beta test builds (618).
           NOTE_EOF
           )
 
@@ -174,14 +166,14 @@ jobs:
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" \
               "$APK_DIR"/yakushi-server-release-*.apk \
-              "$YASHI_DIR"/yashi-client-beta-*.apk \
+              "$YASHI_DIR"/yashi-client-*.apk \
               --repo "$GITHUB_REPOSITORY" \
               --clobber
           else
             gh release create "$TAG" \
               "$APK_DIR"/yakushi-server-release-*.apk \
-              "$YASHI_DIR"/yashi-client-beta-*.apk \
+              "$YASHI_DIR"/yashi-client-*.apk \
               --repo "$GITHUB_REPOSITORY" \
-              --title "Yakushi Server 0.16.21 + Yashi 0.6.15-beta" \
+              --title "Yakushi Server 0.16.22 + Yashi 0.6.15" \
               --notes "$NOTES"
           fi

@@ -58,6 +58,11 @@ class ViewerActivity : Activity() {
     @Volatile private var lastPdfName: String = "manga-export.pdf"
     private val pdfCancelled = AtomicBoolean(false)
     @Volatile private var webViewUserAgent: String = "Yashi-Android"
+    private val libraryTabFix: String by lazy {
+        runCatching {
+            assets.open("library_tab_url.js").bufferedReader().use { it.readText() }
+        }.getOrDefault("")
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -132,6 +137,9 @@ class ViewerActivity : Activity() {
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
                     view?.evaluateJavascript(DOWNLOAD_BRIDGE_JS, null)
+                    if (libraryTabFix.isNotEmpty()) {
+                        view?.evaluateJavascript(libraryTabFix, null)
+                    }
                 }
 
                 override fun onReceivedError(

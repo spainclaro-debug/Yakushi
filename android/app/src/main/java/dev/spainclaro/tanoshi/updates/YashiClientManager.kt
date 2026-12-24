@@ -52,7 +52,7 @@ class YashiClientManager(context: Context) {
 
     /**
      * Downloads the latest Yashi client APK (`yashi-client-alpha-*` or the
-     * current `yashi-client-beta-*`) from the repository's GitHub releases into
+     * current `yashi-client-*` / legacy `yashi-client-beta-*`) from the repository's GitHub releases into
      * the app cache. No APK is installed here.
      */
     suspend fun downloadLatest(): Result<File> = withContext(Dispatchers.IO) {

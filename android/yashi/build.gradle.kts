@@ -9,10 +9,10 @@ plugins {
 
 // Yashi is the companion browser/client for a Yakushi server. It has its own
 // version line; CI can override it with -PyashiVersionName/-PyashiVersionCode.
-val yashiVersionName: String = providers.gradleProperty("yashiVersionName").orElse("0.6.15-beta").get()
-val yashiVersionCode: Int = providers.gradleProperty("yashiVersionCode").orElse("617").get().toInt()
+val yashiVersionName: String = providers.gradleProperty("yashiVersionName").orElse("0.6.15").get()
+val yashiVersionCode: Int = providers.gradleProperty("yashiVersionCode").orElse("619").get().toInt()
 
-// Sideload APK file name, e.g. yashi-client-release-2026-11-27.apk.
+// Sideload APK file name, e.g. yashi-client-0.6.15-2026-12-24.apk.
 val apkDate: String = providers.gradleProperty("apkDate")
     .orElse(LocalDate.now().toString())
     .get()
@@ -90,7 +90,7 @@ androidComponents {
     onVariants { variant ->
         variant.outputs.forEach { output ->
             (output as VariantOutputImpl).outputFileName.set(
-                "yashi-client-beta-$yashiVersionName-$apkDate.apk",
+                "yashi-client-$yashiVersionName-$apkDate.apk",
             )
         }
     }

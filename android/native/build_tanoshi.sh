@@ -199,14 +199,14 @@ export CARGO_HOME="$CARGO_HOME_DIR"
 # ---------------------------------------------------------------------------
 # 3. Web UI (embedded into the server binary with rust-embed)
 # ---------------------------------------------------------------------------
-if [ -f crates/tanoshi-web/dist/index.html ]; then
-    say "web UI dist already present"
-elif [ "$SKIP_WEB" = "1" ]; then
-    die "crates/tanoshi-web/dist is missing and SKIP_WEB=1"
-elif [ -f "$HERE/web-dist/index.html" ]; then
+if [ "$SKIP_WEB" != "1" ] && [ -f "$HERE/web-dist/index.html" ]; then
     say "copying vendored web UI from android/native/web-dist"
     rm -rf crates/tanoshi-web/dist
     cp -R "$HERE/web-dist" crates/tanoshi-web/dist
+elif [ -f crates/tanoshi-web/dist/index.html ]; then
+    say "web UI dist already present"
+elif [ "$SKIP_WEB" = "1" ]; then
+    die "crates/tanoshi-web/dist is missing and SKIP_WEB=1"
 elif command -v trunk >/dev/null 2>&1; then
     say "building web UI with trunk"
     ( cd crates/tanoshi-web && trunk build --release )

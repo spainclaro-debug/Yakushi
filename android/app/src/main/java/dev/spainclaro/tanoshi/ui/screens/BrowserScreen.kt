@@ -78,6 +78,11 @@ fun BrowserScreen(
     val context = LocalContext.current
     val url = remember(port) { serverUrl(port) }
     var webView by remember { mutableStateOf<WebView?>(null) }
+    val libraryTabFix = remember {
+        runCatching {
+            context.assets.open("library_tab_url.js").bufferedReader().use { it.readText() }
+        }.getOrDefault("")
+    }
     var loading by remember { mutableStateOf(false) }
     var loadError by remember { mutableStateOf<String?>(null) }
     var previousAdminCreated by remember { mutableStateOf(adminCreated) }
@@ -232,6 +237,11 @@ fun BrowserScreen(
 
                                 override fun onPageFinished(view: WebView?, url: String?) {
                                     loading = false
+                                    // Mirror Library category tabs into the URL so
+                                    // Back returns to the selected category.
+                                    if (libraryTabFix.isNotEmpty()) {
+                                        view?.evaluateJavascript(libraryTabFix, null)
+                                    }
                                 }
 
                                 override fun onReceivedError(
