@@ -90,8 +90,8 @@ jobs:
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
           echo "apk_date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
           # Yashi has its own version line, independent from the server tag.
-          echo "yashi_name=${YASHI_VERSION_NAME:-0.6.15}" >> "$GITHUB_OUTPUT"
-          echo "yashi_code=${YASHI_VERSION_CODE:-619}" >> "$GITHUB_OUTPUT"
+          echo "yashi_name=${YASHI_VERSION_NAME:-0.6.16}" >> "$GITHUB_OUTPUT"
+          echo "yashi_code=${YASHI_VERSION_CODE:-620}" >> "$GITHUB_OUTPUT"
           echo "Building Yakushi '${NAME:-0.16.22 (default)}' code '${CODE:-1862 (default)}', Yashi '${YASHI_VERSION_NAME:-0.6.15}' code '${YASHI_VERSION_CODE:-619}'"
 
       - name: Build debug APKs
