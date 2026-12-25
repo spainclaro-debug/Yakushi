@@ -83,6 +83,9 @@ jobs:
               CODE=1862
             fi
           fi
+          if [[ "$GITHUB_REF_NAME" == "android-v0.16.23" ]]; then
+          CODE=1863
+          fi
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
           echo "apk_date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
