@@ -121,3 +121,13 @@
   setInterval(restoreSelectedTab, 600);
   window.addEventListener("popstate", function () { setTimeout(restoreSelectedTab, 50); });
 })();
+;(function () {
+  if (document.getElementById('backup-btn-fix')) return;
+  var s = document.createElement('style');
+  s.id = 'backup-btn-fix';
+  s.textContent = 'label:has(> #backup-file-input){' +
+    'box-sizing:border-box!important;width:100%!important;' +
+    'margin:0!important;padding:.5rem!important;' +
+    'min-height:0!important;text-align:center!important}';
+  document.head.appendChild(s);
+})();
