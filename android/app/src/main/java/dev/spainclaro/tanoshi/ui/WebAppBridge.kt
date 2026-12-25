@@ -59,6 +59,10 @@ class WebAppBridge(
     private val webViewProvider: () -> WebView?,
 ) {
     private val appContext: Context = context.applicationContext
+
+    /** True only while the top-level page is the local server. */
+    @Volatile
+    var trusted = false
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val pdfJobs = ConcurrentHashMap<String, AtomicBoolean>()
     private val notificationIds = AtomicInteger(2000)
@@ -70,6 +74,7 @@ class WebAppBridge(
      */
     @JavascriptInterface
     fun showNotification(title: String, body: String): Boolean {
+        if (!trusted) return false
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 ContextCompat.checkSelfPermission(appContext, android.Manifest.permission.POST_NOTIFICATIONS) !=
@@ -128,6 +133,7 @@ class WebAppBridge(
      */
     @JavascriptInterface
     fun saveBackup(fileName: String, json: String): String {
+        if (!trusted) return ""
         val safeName = sanitizeFileName(fileName)
         return try {
             val location = writeToDownloads(safeName, json)
@@ -142,6 +148,7 @@ class WebAppBridge(
     /** Saves arbitrary exported bytes (e.g. a PDF) to Downloads. */
     @JavascriptInterface
     fun saveFile(fileName: String, mimeType: String, base64: String): String {
+        if (!trusted) return ""
         return try {
             val bytes = Base64.decode(base64, Base64.DEFAULT)
             val safeName = sanitizeFileName(fileName)
@@ -177,6 +184,7 @@ class WebAppBridge(
      */
     @JavascriptInterface
     fun savePdfFromUrls(fileName: String, urlsJson: String): String {
+        if (!trusted) return ""
         return try {
             val urls = JSONArray(urlsJson).let { array ->
                 (0 until array.length()).map { array.getString(it) }
@@ -271,6 +279,7 @@ class WebAppBridge(
 
     @JavascriptInterface
     fun cancelPdfExport(fileName: String): String {
+        if (!trusted) return ""
         pdfJobs[fileName]?.set(true)
         return "OK"
     }
@@ -328,6 +337,7 @@ class WebAppBridge(
      */
     @JavascriptInterface
     fun installExtensions(sourcesJson: String) {
+        if (!trusted) return
         scope.launch {
             val manager = ExtensionManager(appContext)
             val requested = runCatching { JSONArray(sourcesJson) }.getOrDefault(JSONArray())
