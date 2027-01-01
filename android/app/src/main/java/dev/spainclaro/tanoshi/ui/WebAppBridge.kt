@@ -16,6 +16,8 @@ import android.graphics.pdf.PdfDocument
 import android.util.Base64
 import android.content.Context
 import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
@@ -112,6 +114,17 @@ class WebAppBridge(
             true
         } catch (t: Throwable) {
             Log.w(TAG, "Could not show notification", t)
+            false
+        }
+    }
+
+    @JavascriptInterface
+    fun haptic(): Boolean {
+        return try {
+            val vibrator = appContext.getSystemService(Vibrator::class.java)
+            vibrator?.vibrate(VibrationEffect.createOneShot(15, VibrationEffect.DEFAULT_AMPLITUDE))
+            vibrator != null
+        } catch (t: Throwable) {
             false
         }
     }

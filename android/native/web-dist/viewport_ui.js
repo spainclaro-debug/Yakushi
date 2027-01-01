@@ -31,7 +31,7 @@
   var style = document.createElement("style");
   style.id = "yakushi-browser-viewport";
   style.textContent = [
-    "html.yakushi-browser,html.yakushi-browser body{min-height:100vh;min-height:100dvh;}",
+    "html.yakushi-browser,html.yakushi-browser body{min-height:100dvh;}",
     "html.yakushi-browser .topbar{position:sticky!important;top:0!important;left:auto!important;right:auto!important;}",
     "html.yakushi-browser .topbar-spacing{display:none!important;}"
   ].join("\n");

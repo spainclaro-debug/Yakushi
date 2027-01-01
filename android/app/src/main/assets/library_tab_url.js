@@ -72,7 +72,19 @@
 
   // If the router returns to /library (All) after Back, re-select the category
   // the user was last viewing on this device.
+  function hideEmptyDefault() {
+    var tabs = document.querySelectorAll(".library-tab");
+    for (var i = 0; i < tabs.length; i++) {
+      var t = (tabs[i].textContent || "").trim();
+      if (/^Default(?:\s*\(\d+\))?$/.test(t)) {
+        var m = /\((\d+)\)\s*$/.exec(t);
+        tabs[i].style.display = m && parseInt(m[1], 10) === 0 ? "none" : "";
+      }
+    }
+  }
+
   function restoreSelectedTab() {
+    hideEmptyDefault();
     if (location.pathname !== "/library") return;
     var saved = "";
     try { saved = localStorage.getItem(SELECTED_KEY) || ""; } catch (_) { return; }
@@ -87,12 +99,19 @@
     }
   }
 
+  function onLibraryPath() {
+    return /^\/library(?:\/|$)/.test(location.pathname);
+  }
+
   function updateUrl(tab) {
+    // A tab click may race with a rapid menu navigation; never rewrite the
+    // URL after the router has already left the Library.
+    if (!onLibraryPath()) return;
     var id = categoryIdForTab(tab);
     if (id === undefined) {
       loadCategories().then(function () {
         var retry = categoryIdForTab(tab);
-        if (retry !== undefined) {
+        if (retry !== undefined && onLibraryPath()) {
           history.replaceState(history.state, "", URLForId(retry));
         }
       });

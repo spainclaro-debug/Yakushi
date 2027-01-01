@@ -13,6 +13,8 @@ import android.graphics.RectF
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.os.Bundle
 import android.os.Environment
 import android.provider.DocumentsContract
@@ -274,6 +276,16 @@ class ViewerActivity : Activity() {
                 "OK|started"
             } catch (t: Throwable) {
                 "ERROR|${t.message ?: "unknown error"}"
+            }
+        }
+
+        @JavascriptInterface
+        fun haptic() {
+            try {
+                getSystemService(Vibrator::class.java)?.vibrate(
+                    VibrationEffect.createOneShot(15, VibrationEffect.DEFAULT_AMPLITUDE)
+                )
+            } catch (_: Throwable) {
             }
         }
 
