@@ -154,6 +154,11 @@ class KeiyoushiBridgeServer private constructor(
                 val request = readRequest(input) ?: return
                 val response = try {
                     when {
+                        // Refuse web pages (CSRF) and DNS-rebinding requests.
+                        "origin" in request.headers ||
+                            request.headers["host"]?.substringBefore(':') !in
+                            listOf(null, "127.0.0.1", "localhost") ->
+                            HttpResponse(403, "application/json", "{\"error\":\"forbidden\"}".toByteArray())
                         request.method == "GET" && request.path == "/health" ->
                             HttpResponse(200, "application/json", "{\"ok\":true}".toByteArray())
                         request.method == "GET" && request.path == "/sources" -> {

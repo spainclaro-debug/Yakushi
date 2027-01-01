@@ -200,8 +200,9 @@ fun BrowserScreen(
                             settings.useWideViewPort = true
                             settings.builtInZoomControls = true
                             settings.displayZoomControls = false
+                            val appBridge = WebAppBridge(viewContext) { webView }
                             addJavascriptInterface(
-                                WebAppBridge(viewContext) { webView },
+                                appBridge,
                                 "TanoshiApp",
                             )
                             webChromeClient = object : WebChromeClient() {
@@ -231,6 +232,8 @@ fun BrowserScreen(
                                     url: String?,
                                     favicon: Bitmap?,
                                 ) {
+                                    val pageHost = url?.let { Uri.parse(it).host }
+                                    appBridge.trusted = pageHost == "127.0.0.1" || pageHost == "localhost"
                                     loading = true
                                     loadError = null
                                 }
@@ -277,7 +280,7 @@ fun BrowserScreen(
                                         "facebook.com",
                                         "github.com",
                                     )
-                                    if (host in oauthHosts || target.pathSegments?.firstOrNull() == "tracker") {
+                                    if (host in oauthHosts) {
                                         return false
                                     }
                                     val intent = Intent(Intent.ACTION_VIEW, target)
