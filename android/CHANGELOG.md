@@ -18,6 +18,30 @@ date otherwise.
 
 ---
 
+## 0.16.24 — Reader filters/zoom/auto-scroll, Start reading, Recent sources and browser cache fix (Yakushi Server 0.16.24 + Yashi 0.6.17 stable)
+
+### Added
+
+- **Reader filter** (Settings → Filter and Reader settings → Filter): color, hue, saturation, contrast and brightness sliders, plus Black & White and Reset. Applied to reader page images only, persisted across pages/reloads.
+- **Start reading** button on manga pages with no read chapters, including catalogue/search manga not in the library. Existing **Read** continues the current chapter for manga that already have progress.
+- **Auto scroll / Auto next** in reader settings. Continuous/webtoon uses a 1–10 scrolls-per-second slider; paged single/double uses a number input with −/+ from 3 to 120 seconds. Tap to show controls pauses, tap again resumes; pauses while settings/dialog are open; disables when leaving the manga.
+- **Recent source** at the top of the Catalogue sources list above Pinned Sources. Only the last opened source is kept.
+- **Reader zoom:** smooth pinch zoom with magnetic 100% snap, haptic feedback at default size, top-left pinch percentage and corrected +/− percentages.
+- **Yashi 0.6.17** native haptic bridge and `VIBRATE` permission.
+
+### Changed / Fixed
+
+- Removed unused **All** reader fit option.
+- Default library category is hidden while empty and returns when a manga is saved without a category.
+- Fixed rapid bottom-menu switching and the browser blank-page cache/module integrity issue.
+- Includes the 0.16.23/0.6.16 backup-button styling and hardened WebView/Keiyoushi bridge fixes.
+
+### Release
+
+- Tag `android-v0.16.24`; server `versionCode 1875`; Yashi `0.6.17` / `versionCode 621`; installs over 0.16.23 (1863), test builds up to 0.16.34-beta (1874), and Yashi 0.6.16 (620).
+
+---
+
 ## 0.16.22 — Library/migration navigation, branding, accent themes and browser viewport (Yakushi Server 0.16.22 + Yashi 0.6.15 stable)
 
 ### Fixed / Added

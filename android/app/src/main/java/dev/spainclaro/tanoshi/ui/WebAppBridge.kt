@@ -125,6 +125,7 @@ class WebAppBridge(
 
     @JavascriptInterface
     fun haptic(): Boolean {
+        if (!trusted) return false
         return try {
             val vibrator = appContext.getSystemService(Vibrator::class.java)
             vibrator?.vibrate(VibrationEffect.createOneShot(15, VibrationEffect.DEFAULT_AMPLITUDE))
